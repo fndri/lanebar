@@ -13,6 +13,7 @@ final class TodoPanelController: NSObject {
     private let store: TodoStore
     private lazy var panel: KeyablePanel = makePanel()
     private var outsideClickMonitor: Any?
+    private weak var statusButton: NSStatusBarButton?
 
     init(store: TodoStore) {
         self.store = store
@@ -33,6 +34,7 @@ final class TodoPanelController: NSObject {
     }
 
     private func show(relativeTo button: NSStatusBarButton) {
+        statusButton = button
         positionPanel(relativeTo: button)
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
@@ -69,7 +71,8 @@ final class TodoPanelController: NSObject {
     private func installOutsideClickMonitor() {
         removeOutsideClickMonitor()
         outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            self?.close()
+            guard let self, !self.isClickOnStatusButton() else { return }
+            self.close()
         }
     }
 
@@ -78,5 +81,11 @@ final class TodoPanelController: NSObject {
             NSEvent.removeMonitor(monitor)
             outsideClickMonitor = nil
         }
+    }
+
+    private func isClickOnStatusButton() -> Bool {
+        guard let button = statusButton, let buttonWindow = button.window else { return false }
+        let buttonFrameOnScreen = buttonWindow.convertToScreen(button.frame)
+        return buttonFrameOnScreen.contains(NSEvent.mouseLocation)
     }
 }

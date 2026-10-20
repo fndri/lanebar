@@ -33,6 +33,8 @@ enum Theme {
     static let unfocusedLaneOpacity: Double = 0.5
     static let laneBottomPadding: CGFloat = 8
     static let laneRowHorizontalInset: CGFloat = 8
+    /// Horizontal padding a plain List already adds on each side of its rows.
+    static let listBuiltInRowInset: CGFloat = 8
     static let laneTrailingTapMinHeight: CGFloat = 60
 
     // Rows

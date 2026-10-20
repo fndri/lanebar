@@ -4,7 +4,6 @@ struct TodoRowView: View {
     let item: TodoItem
     let isSelected: Bool
     let isEditing: Bool
-    let onSelect: () -> Void
     let onToggle: () -> Void
     let onDelete: () -> Void
     let onCommitEdit: (String) -> Void
@@ -33,27 +32,13 @@ struct TodoRowView: View {
                         editorFocused = true
                     }
             } else {
-                // A sibling Button, not a background/ancestor onTapGesture: on macOS a
-                // Button and an ancestor onTapGesture can both fire for the same click,
-                // which previously caused missed/duplicate taps. Siblings with their own
-                // non-overlapping hit regions avoid that. Expanding both the label and
-                // the button itself to fill the row makes the WHOLE remaining area
-                // (not just the text) the hit target.
-                Button(action: onSelect) {
-                    HStack {
-                        Text(item.text)
-                            .font(.system(size: Theme.itemFontSize))
-                            .strikethrough(item.isDone)
-                            .foregroundStyle(item.isDone ? .secondary : .primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .multilineTextAlignment(.leading)
-                        Spacer(minLength: 0)
-                    }
+                Text(item.text)
+                    .font(.system(size: Theme.itemFontSize))
+                    .strikethrough(item.isDone)
+                    .foregroundStyle(item.isDone ? .secondary : .primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             }
 
             if (isHovering || isSelected) && !isEditing {
@@ -67,6 +52,7 @@ struct TodoRowView: View {
         .frame(minHeight: Theme.rowMinHeight)
         .padding(.horizontal, Theme.rowHorizontalPadding)
         .background(isSelected ? Color.primary.opacity(Theme.selectionFillOpacity) : Color.clear)
+        .background(HideListSelectionHighlight())
         .clipShape(RoundedRectangle(cornerRadius: Theme.selectionCornerRadius, style: .continuous))
         .onHover { hovering in isHovering = hovering }
     }
@@ -85,5 +71,7 @@ struct TodoRowView: View {
             }
         }
         .frame(width: Theme.checkboxSize, height: Theme.checkboxSize)
+        // An unchecked box is a clear fill, which isn't hit-testable; without this the click falls through to the List row.
+        .contentShape(Rectangle())
     }
 }

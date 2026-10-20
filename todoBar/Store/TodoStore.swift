@@ -12,17 +12,20 @@ final class TodoStore: ObservableObject {
     @Published var newRowLane: Lane?
     @Published var newRowInsertAfterID: UUID?
     @Published var newRowText: String = ""
+    /// Fresh per new-row session (stable across continuous-entry commits), so the List
+    /// doesn't revive the previous session's row view with its stale focus state.
+    private(set) var newRowSessionID = UUID()
 
     static let maxTabCount = 4
 
-    private let save: (AppData) -> Void
+    private let save: @MainActor (AppData) -> Void
 
     // Injectable so tests never touch the real data.json.
     convenience init() {
-        self.init(data: PersistenceManager.load(), save: PersistenceManager.save)
+        self.init(data: PersistenceManager.load(), save: { PersistenceManager.save($0) })
     }
 
-    init(data: AppData, save: @escaping (AppData) -> Void) {
+    init(data: AppData, save: @escaping @MainActor (AppData) -> Void) {
         self.data = data
         self.save = save
     }
@@ -69,6 +72,7 @@ final class TodoStore: ObservableObject {
     // MARK: - New-row entry (replaces the always-visible input field)
 
     func startNewRow(in lane: Lane, afterID: UUID?) {
+        newRowSessionID = UUID()
         newRowLane = lane
         newRowInsertAfterID = afterID
         newRowText = ""
@@ -313,6 +317,102 @@ final class TodoStore: ObservableObject {
     func activateNextTab() {
         guard !data.tabs.isEmpty else { return }
         setActiveTab(index: (activeTabIndex + 1) % data.tabs.count)
+    }
+
+    // MARK: - Lane rows
+
+    /// The lane's items, with the in-progress new row placed after its anchor (or at the bottom).
+    func rows(in lane: Lane, tabIndex: Int) -> [LaneRow] {
+        var rows = items(in: lane, tabIndex: tabIndex).map(LaneRow.item)
+        guard newRowLane == lane else { return rows }
+        let anchorIndex = newRowInsertAfterID.flatMap { id in rows.firstIndex { $0.id == id } }
+        rows.insert(.newRow, at: anchorIndex.map { $0 + 1 } ?? rows.endIndex)
+        return rows
+    }
+
+    // MARK: - Shortcut actions
+
+    var isEditingText: Bool {
+        newRowLane != nil || editingItemID != nil || renamingTabID != nil
+    }
+
+    /// Actions that must still fire while a text field is being edited, regardless of
+    /// what key they're bound to: list navigation out of a row, switching which lane is
+    /// focused, saving/continuing a new row, and the cancel/close gesture.
+    private static let alwaysActiveWhileEditingText: Set<ShortcutAction> = [
+        .moveSelectionUp, .moveSelectionDown, .switchLaneFocus, .newItem, .closePanel
+    ]
+
+    /// A binding with no Cmd/Ctrl/Option can type a character, so — unless the action is
+    /// one of the exceptions above — it must not fire while a text field is being edited.
+    static func shortcutFires(_ action: ShortcutAction, hasCommandModifier: Bool, isEditingText: Bool) -> Bool {
+        hasCommandModifier || !isEditingText || alwaysActiveWhileEditingText.contains(action)
+    }
+
+    /// Runs an in-panel shortcut against the focused lane. Returns false when the key should
+    /// pass through instead: an item edit or tab rename field owns Enter, and closePanel /
+    /// copyMarkdown are handled by the panel.
+    func perform(_ action: ShortcutAction) -> Bool {
+        let lane = focusedLane
+        let tabIndex = activeTabIndex
+        switch action {
+        case .newItem:
+            guard editingItemID == nil, renamingTabID == nil else { return false }
+            if newRowLane != nil {
+                commitNewRow(tabIndex: tabIndex)
+            } else {
+                startNewRow(in: lane, afterID: selectedID(in: lane))
+            }
+        case .moveSelectionUp, .moveSelectionDown:
+            // ↑/↓ always leave a text field: an open new row is discarded, an item edit cancelled.
+            discardNewRow()
+            editingItemID = nil
+            moveSelection(in: lane, tabIndex: tabIndex, delta: action == .moveSelectionDown ? 1 : -1)
+        case .switchLaneFocus:
+            focusedLane = lane == .now ? .ltr : .now
+        case .moveToOtherLane:
+            moveSelectedToOtherLane(from: lane, tabIndex: tabIndex)
+        case .toggleComplete:
+            toggleCompleteSelected(in: lane, tabIndex: tabIndex)
+        case .edit:
+            startEditingSelected(in: lane)
+        case .delete:
+            deleteSelected(in: lane, tabIndex: tabIndex)
+        case .reorderUp:
+            moveSelectedItem(in: lane, tabIndex: tabIndex, direction: -1)
+        case .reorderDown:
+            moveSelectedItem(in: lane, tabIndex: tabIndex, direction: 1)
+        case .switchTab1:
+            setActiveTab(index: 0)
+        case .switchTab2:
+            setActiveTab(index: 1)
+        case .switchTab3:
+            setActiveTab(index: 2)
+        case .switchTab4:
+            setActiveTab(index: 3)
+        case .previousTab:
+            activatePreviousTab()
+        case .nextTab:
+            activateNextTab()
+        case .closePanel, .copyMarkdown:
+            return false
+        }
+        return true
+    }
+
+    /// Esc: cancels the innermost entry in progress. Returns false when there was nothing
+    /// to cancel, meaning the panel should close.
+    func cancelCurrentEntry() -> Bool {
+        if newRowLane != nil {
+            discardNewRow()
+        } else if editingItemID != nil {
+            editingItemID = nil
+        } else if renamingTabID != nil {
+            cancelRenameTab()
+        } else {
+            return false
+        }
+        return true
     }
 
     private func resetUIStateForTabSwitch() {

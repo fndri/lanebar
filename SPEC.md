@@ -133,7 +133,7 @@ There is no always-visible input field. Instead:
 - A "Shortcuts" section with a recorder for every action above.
   Use KeyboardShortcuts.Recorder for the global shortcut.
   For in-app shortcuts, build a custom recorder, store bindings in UserDefaults,
-  and handle them with an NSEvent local monitor.
+  and handle them in the panel with SwiftUI .onKeyPress.
   Warn on duplicate bindings, and include a "Restore Defaults" button.
 - Do not add any other settings.
 - Layout: General section first, then one "Shortcuts" list, action name on
@@ -160,7 +160,7 @@ There is no always-visible input field. Instead:
   safe — e.g. rebinding Delete to a plain letter won't eat that letter while
   typing a new item.
 - Changes take effect immediately, no restart, and are stored in
-  UserDefaults. The panel's keyDown monitor reads bindings from the
+  UserDefaults. The panel's key handler reads bindings from the
   shortcut store instead of hardcoded values; default behavior is
   unchanged until something is customized.
 

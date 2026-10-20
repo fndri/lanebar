@@ -1,15 +1,26 @@
 import SwiftUI
-import os
 
 struct LaneView: View {
     let title: String
     let lane: Lane
     let tabIndex: Int
     @ObservedObject var store: TodoStore
+    var focus: FocusState<Lane?>.Binding
     @Environment(\.colorScheme) private var colorScheme
 
     private var laneColor: Color { Theme.color(for: lane, colorScheme: colorScheme) }
     private var isFocused: Bool { store.focusedLane == lane }
+    private let rowInset = Theme.laneRowHorizontalInset - Theme.listBuiltInRowInset
+
+    private var selection: Binding<UUID?> {
+        Binding(
+            get: { store.selectedID(in: lane) },
+            set: { id in
+                store.setSelectedID(id, in: lane)
+                if id != nil { store.focusedLane = lane }
+            }
+        )
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.laneHeaderSpacing) {
@@ -17,13 +28,25 @@ struct LaneView: View {
                 .padding(.horizontal, Theme.panelPadding)
                 .padding(.top, Theme.laneHeaderTopPadding)
 
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: Theme.rowSpacing) {
-                    rows
-                    trailingTapTarget
+            ScrollViewReader { proxy in
+                List(selection: selection) {
+                    Group {
+                        rows
+                        trailingTapTarget
+                            .selectionDisabled()
+                    }
+                    .listRowInsets(EdgeInsets(
+                        top: Theme.rowSpacing / 2, leading: rowInset,
+                        bottom: Theme.rowSpacing / 2, trailing: rowInset
+                    ))
+                    .listRowSeparator(.hidden)
                 }
-                .padding(.horizontal, Theme.laneRowHorizontalInset)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .focused(focus, equals: lane)
+                .onChange(of: store.selectedID(in: lane)) { _, id in
+                    if let id { proxy.scrollTo(id) }
+                }
             }
             .frame(maxHeight: .infinity)
         }
@@ -50,32 +73,22 @@ struct LaneView: View {
 
     @ViewBuilder
     private var rows: some View {
-        let items = store.items(in: lane, tabIndex: tabIndex)
-        let isNewRowHere = store.newRowLane == lane
-
-        if items.isEmpty {
-            if isNewRowHere {
-                NewRowView(store: store)
-            } else {
-                addRowButton
-            }
-        } else {
-            ForEach(items) { item in
+        let rows = store.rows(in: lane, tabIndex: tabIndex)
+        if rows.isEmpty {
+            addRowButton
+                .selectionDisabled()
+        }
+        ForEach(rows) { row in
+            switch row {
+            case .item(let item):
                 TodoRowView(
                     item: item,
                     isSelected: store.selectedID(in: lane) == item.id,
                     isEditing: store.editingItemID == item.id,
-                    onSelect: {
-                        Logger.input.debug("[click] onSelect lane=\(String(describing: lane), privacy: .public) item=\(item.id, privacy: .public)")
-                        store.focusedLane = lane
-                        store.setSelectedID(item.id, in: lane)
-                    },
                     onToggle: {
-                        Logger.input.debug("[click] onToggle lane=\(String(describing: lane), privacy: .public) item=\(item.id, privacy: .public)")
                         store.toggleComplete(itemID: item.id, lane: lane, tabIndex: tabIndex)
                     },
                     onDelete: {
-                        Logger.input.debug("[click] onDelete lane=\(String(describing: lane), privacy: .public) item=\(item.id, privacy: .public)")
                         store.deleteItem(itemID: item.id, lane: lane, tabIndex: tabIndex)
                     },
                     onCommitEdit: { newText in
@@ -83,22 +96,16 @@ struct LaneView: View {
                         store.editingItemID = nil
                     }
                 )
-                .id(item.id)
-
-                if isNewRowHere, store.newRowInsertAfterID == item.id {
-                    NewRowView(store: store)
-                }
-            }
-
-            if isNewRowHere, store.newRowInsertAfterID == nil {
+            case .newRow:
                 NewRowView(store: store)
+                    .id(store.newRowSessionID)
+                    .selectionDisabled()
             }
         }
     }
 
     private var addRowButton: some View {
         Button {
-            Logger.input.debug("[click] addRowButton lane=\(String(describing: lane), privacy: .public)")
             store.focusedLane = lane
             store.startNewRow(in: lane, afterID: nil)
         } label: {
@@ -112,22 +119,22 @@ struct LaneView: View {
             .font(.system(size: Theme.itemFontSize))
             .frame(minHeight: Theme.rowMinHeight)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
 
-    /// A non-overlapping sibling at the END of the list (not a background behind the
-    /// rows), so it never competes with a row's own Buttons for the same tap.
+    /// The last List row: clicking the empty space below the items starts a new row at the bottom.
     private var trailingTapTarget: some View {
         Button {
             guard store.newRowLane == nil else { return }
-            Logger.input.debug("[click] trailingTapTarget lane=\(String(describing: lane), privacy: .public)")
             store.focusedLane = lane
             store.startNewRow(in: lane, afterID: nil)
         } label: {
             Color.clear
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: Theme.laneTrailingTapMinHeight)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

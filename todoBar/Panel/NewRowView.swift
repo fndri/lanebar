@@ -13,7 +13,7 @@ struct NewRowView: View {
             .padding(.trailing, Theme.rowHorizontalPadding)
             .frame(minHeight: Theme.rowMinHeight)
             .onAppear { isFocused = true }
-            .onChange(of: isFocused) { focused in
+            .onChange(of: isFocused) { _, focused in
                 if !focused {
                     store.discardNewRow()
                 }

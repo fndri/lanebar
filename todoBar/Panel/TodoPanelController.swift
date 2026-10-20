@@ -11,13 +11,15 @@ final class KeyablePanel: NSPanel {
 
 final class TodoPanelController: NSObject {
     private let store: TodoStore
+    private let shortcutStore: ShortcutStore
     private lazy var panel: KeyablePanel = makePanel()
     private var outsideClickMonitor: Any?
     private var keyDownMonitor: Any?
     private weak var statusButton: NSStatusBarButton?
 
-    init(store: TodoStore) {
+    init(store: TodoStore, shortcutStore: ShortcutStore) {
         self.store = store
+        self.shortcutStore = shortcutStore
         super.init()
     }
 
@@ -113,16 +115,32 @@ final class TodoPanelController: NSObject {
         panel.firstResponder is NSTextView
     }
 
+    /// Actions that must still fire while a text field is being edited, regardless of
+    /// what key they're bound to: list navigation out of the add-item field, switching
+    /// which field is focused, submitting the add-item field, and the cancel/close gesture.
+    private static let alwaysActiveWhileEditingText: Set<ShortcutAction> = [
+        .moveSelectionUp, .moveSelectionDown, .switchLaneFocus, .addItem, .closePanel
+    ]
+
     private func handleKeyDown(_ event: NSEvent) -> NSEvent? {
         guard event.window === panel else { return event }
+        guard let action = shortcutStore.action(matching: event) else { return event }
 
-        let isCommand = event.modifierFlags.contains(.command)
+        // A binding with no Cmd/Ctrl/Option can type a character (or, for Shift+key,
+        // an uppercase one), so — unless the action is one of the exceptions above —
+        // it must not fire while a text field is actively being edited. A binding that
+        // includes Cmd/Ctrl/Option never conflicts with typing, so it always fires.
+        let hasSafeModifier = !event.modifierFlags.intersection([.command, .control, .option]).isEmpty
+        if !hasSafeModifier, isEditingText(), !Self.alwaysActiveWhileEditingText.contains(action) {
+            return event
+        }
+
         let lane = store.focusedLane
         let tabIndex = store.activeTabIndex
-        let character = event.charactersIgnoringModifiers?.lowercased()
 
-        switch event.keyCode {
-        case 53: // Esc
+        switch action {
+        case .closePanel:
+            // Always active, even while editing/renaming, since it's also the cancel gesture.
             if store.editingItemID != nil {
                 store.editingItemID = nil
             } else if store.renamingTabID != nil {
@@ -131,71 +149,64 @@ final class TodoPanelController: NSObject {
                 close()
             }
             return nil
-        case 18 where isCommand: // Cmd+1
-            store.setActiveTab(index: 0)
+        case .addItem:
+            // Only the add-item field (not an item edit or tab rename) owns this action.
+            guard isEditingText(), store.editingItemID == nil, store.renamingTabID == nil else { return event }
+            store.submitCurrentInput(tabIndex: tabIndex)
             return nil
-        case 19 where isCommand: // Cmd+2
-            store.setActiveTab(index: 1)
-            return nil
-        case 20 where isCommand: // Cmd+3
-            store.setActiveTab(index: 2)
-            return nil
-        case 21 where isCommand: // Cmd+4
-            store.setActiveTab(index: 3)
-            return nil
-        case 33 where isCommand: // Cmd+[
-            store.activatePreviousTab()
-            return nil
-        case 30 where isCommand: // Cmd+]
-            store.activateNextTab()
-            return nil
-        case 125: // Down arrow
-            if isCommand {
-                store.moveSelectedItem(in: lane, tabIndex: tabIndex, direction: 1)
-            } else {
-                store.moveSelection(in: lane, tabIndex: tabIndex, delta: 1)
-            }
+        case .moveSelectionDown:
+            store.moveSelection(in: lane, tabIndex: tabIndex, delta: 1)
             panel.makeFirstResponder(nil)
             return nil
-        case 126: // Up arrow
-            if isCommand {
-                store.moveSelectedItem(in: lane, tabIndex: tabIndex, direction: -1)
-            } else {
-                store.moveSelection(in: lane, tabIndex: tabIndex, delta: -1)
-            }
+        case .moveSelectionUp:
+            store.moveSelection(in: lane, tabIndex: tabIndex, delta: -1)
             panel.makeFirstResponder(nil)
             return nil
-        case 48: // Tab
+        case .switchLaneFocus:
             store.focusedLane = (lane == .now) ? .ltr : .now
             return nil
-        case 51 where isCommand: // Cmd+Delete
-            store.deleteSelected(in: lane, tabIndex: tabIndex)
-            return nil
-        case 49 where !isCommand: // Space
-            guard !isEditingText() else { return event }
-            store.toggleCompleteSelected(in: lane, tabIndex: tabIndex)
-            return nil
-        default:
-            break
-        }
-
-        if isCommand, character == "m" {
+        case .moveToOtherLane:
             store.moveSelectedToOtherLane(from: lane, tabIndex: tabIndex)
             return nil
-        }
-
-        if isCommand, event.modifierFlags.contains(.shift), character == "c" {
+        case .toggleComplete:
+            store.toggleCompleteSelected(in: lane, tabIndex: tabIndex)
+            return nil
+        case .edit:
+            store.startEditingSelected(in: lane)
+            return nil
+        case .delete:
+            store.deleteSelected(in: lane, tabIndex: tabIndex)
+            return nil
+        case .reorderUp:
+            store.moveSelectedItem(in: lane, tabIndex: tabIndex, direction: -1)
+            panel.makeFirstResponder(nil)
+            return nil
+        case .reorderDown:
+            store.moveSelectedItem(in: lane, tabIndex: tabIndex, direction: 1)
+            panel.makeFirstResponder(nil)
+            return nil
+        case .switchTab1:
+            store.setActiveTab(index: 0)
+            return nil
+        case .switchTab2:
+            store.setActiveTab(index: 1)
+            return nil
+        case .switchTab3:
+            store.setActiveTab(index: 2)
+            return nil
+        case .switchTab4:
+            store.setActiveTab(index: 3)
+            return nil
+        case .previousTab:
+            store.activatePreviousTab()
+            return nil
+        case .nextTab:
+            store.activateNextTab()
+            return nil
+        case .copyMarkdown:
             copyCurrentTabAsMarkdown(tabIndex: tabIndex)
             return nil
         }
-
-        if !isCommand, character == "e" {
-            guard !isEditingText() else { return event }
-            store.startEditingSelected(in: lane)
-            return nil
-        }
-
-        return event
     }
 
     private func copyCurrentTabAsMarkdown(tabIndex: Int) {

@@ -7,8 +7,6 @@ struct LaneView: View {
     @ObservedObject var store: TodoStore
     var fieldFocus: FocusState<Lane?>.Binding
 
-    @State private var newItemText: String = ""
-
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
@@ -17,17 +15,13 @@ struct LaneView: View {
                 .padding(.horizontal, 12)
                 .padding(.top, 10)
 
-            TextField("Add to \(title)…", text: $newItemText)
+            TextField("Add to \(title)…", text: store.inputTextBinding(for: lane))
                 .textFieldStyle(.plain)
                 .padding(8)
                 .background(Color.primary.opacity(0.06))
                 .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 .padding(.horizontal, 12)
                 .focused(fieldFocus, equals: lane)
-                .onSubmit {
-                    store.addItem(text: newItemText, lane: lane, tabIndex: tabIndex)
-                    newItemText = ""
-                }
 
             ScrollView {
                 LazyVStack(spacing: 2) {

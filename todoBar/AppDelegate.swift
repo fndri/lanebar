@@ -4,14 +4,15 @@ import KeyboardShortcuts
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var store: TodoStore!
+    private let shortcutStore = ShortcutStore()
     private var panelController: TodoPanelController!
-    private lazy var settingsWindowController = SettingsWindowController()
+    private lazy var settingsWindowController = SettingsWindowController(shortcutStore: shortcutStore)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
 
         store = TodoStore()
-        panelController = TodoPanelController(store: store)
+        panelController = TodoPanelController(store: store, shortcutStore: shortcutStore)
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem.button {
@@ -60,6 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openSettings() {
+        panelController.close()
         NSApp.activate(ignoringOtherApps: true)
         settingsWindowController.showWindow(nil)
         settingsWindowController.window?.makeKeyAndOrderFront(nil)

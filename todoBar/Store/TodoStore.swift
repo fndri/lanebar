@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import SwiftUI
 
 final class TodoStore: ObservableObject {
     @Published private(set) var data: AppData
@@ -9,6 +10,8 @@ final class TodoStore: ObservableObject {
     @Published var selectedLtrID: UUID?
     @Published var editingItemID: UUID?
     @Published var renamingTabID: UUID?
+    @Published var nowInputText: String = ""
+    @Published var ltrInputText: String = ""
 
     static let maxTabCount = 4
 
@@ -45,6 +48,29 @@ final class TodoStore: ObservableObject {
     func clearSelection() {
         selectedNowID = nil
         selectedLtrID = nil
+    }
+
+    func inputTextBinding(for lane: Lane) -> Binding<String> {
+        Binding(
+            get: { lane == .now ? self.nowInputText : self.ltrInputText },
+            set: { newValue in
+                switch lane {
+                case .now: self.nowInputText = newValue
+                case .ltr: self.ltrInputText = newValue
+                }
+            }
+        )
+    }
+
+    func submitCurrentInput(tabIndex: Int) {
+        switch focusedLane {
+        case .now:
+            addItem(text: nowInputText, lane: .now, tabIndex: tabIndex)
+            nowInputText = ""
+        case .ltr:
+            addItem(text: ltrInputText, lane: .ltr, tabIndex: tabIndex)
+            ltrInputText = ""
+        }
     }
 
     func addItem(text: String, lane: Lane, tabIndex: Int) {

@@ -36,7 +36,9 @@ Lightweight and simple is the top priority.
 - Completed items are just shown as checked. No automatic deletion.
 
 ## Keyboard (every shortcut is customizable in Settings; these are the defaults)
-- Toggle panel (global): ⌃⌥Space
+- Toggle panel (global): unset by default (⌃⌥Space conflicts with macOS's
+  "Select next source in Input menu"). The user sets it in Settings;
+  clicking the menu bar icon always works regardless.
 - Add item: Enter (in the input field)
 - Move selection up/down: ↑ / ↓
 - Switch lane focus (Now ↔ Ltr): Tab
@@ -57,6 +59,33 @@ Lightweight and simple is the top priority.
   and handle them with an NSEvent local monitor.
   Warn on duplicate bindings, and include a "Restore Defaults" button.
 - Do not add any other settings.
+- Layout: one "Shortcuts" list, action name on
+  the left and its recorder on the right, grouped into:
+  - Global: toggle panel
+  - Items: add, move selection up/down, switch lane focus, move to other
+    lane, toggle complete, edit, delete, reorder up/down
+  - Tabs: ⌘1–⌘4, previous/next tab
+  - Other: copy as Markdown, close panel
+  A "Restore Defaults" button sits at the bottom.
+- Recorder behavior (in-app shortcuts): clicking a recorder shows
+  "Press shortcut…" and captures the next key combo. While recording, Esc
+  cancels recording only — it must not close any window or trigger any
+  action. Plain keys with no modifiers are allowed (defaults already use
+  Space, E, arrows, Tab). A duplicate binding shows an inline warning next
+  to both conflicting rows and is not saved until resolved. An action can
+  be cleared (left unbound) with a small "×" button.
+- Whether a binding fires while a text field is being edited depends on the
+  binding itself, not the action: a binding with no Cmd/Ctrl/Option (plain
+  keys, Shift+key, arrows, Tab, Space, Return, Esc) only fires when no text
+  field is active, except for the handful that must still work inside one
+  (↑/↓ out of the add-item field, Tab, Return for Add Item, and Esc). A
+  binding that includes Cmd/Ctrl/Option always fires. This makes rebinding
+  safe — e.g. rebinding Delete to a plain letter won't eat that letter while
+  typing a new item.
+- Changes take effect immediately, no restart, and are stored in
+  UserDefaults. The panel's keyDown monitor reads bindings from the
+  shortcut store instead of hardcoded values; default behavior is
+  unchanged until something is customized.
 
 ## Storage
 - A single file: ~/Library/Application Support/todoBar/data.json.

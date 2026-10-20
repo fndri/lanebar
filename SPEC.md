@@ -32,6 +32,18 @@ Lightweight and simple is the top priority.
 - All colors and sizes live in one file, Theme.swift, so they can be tweaked
   in one place.
 - Panel width ~320pt; outer content padding 12pt.
+- Panel height fits its content:
+  - Grows as items are added and shrinks as they're removed or cleared. It
+    also updates when switching tabs, opening a new row, and editing an item
+    whose text wraps to more lines.
+  - Minimum: tab bar + both lane headers + their "Add to…" rows.
+  - Maximum: ~70% of the screen's visible height; beyond that the lanes
+    scroll inside the panel.
+  - The top edge stays anchored under the menu bar icon; only the bottom
+    edge moves.
+  - Keep the native List; its content height is measured (not a hand-rolled
+    list for intrinsic sizing). Resizing must not cause "Publishing changes
+    from within view updates" warnings or move keyboard focus.
 - Lane colors (used only for the lane header label, its count, the header
   hairline, and the lane's "+" icons — item text always stays the primary
   label color):
@@ -52,7 +64,8 @@ Lightweight and simple is the top priority.
     panel keeps "Untitled". In every case rename mode ends — no lingering
     cursor in the tab.
   - Right-click a tab shows a context menu with "Rename" and "Delete".
-    Rename is reached only through this menu (not double-click — stacking a
+    Decision: rename is reached only through this menu — there is no
+    double-click rename (stacking a
     double-tap gesture next to the single-tap "switch tab" gesture delayed
     every single click). Renaming is inline; Enter commits, Esc cancels
     (same rule as item editing: Esc while renaming must not close the panel).
@@ -133,6 +146,8 @@ There is no always-visible input field. Instead:
 - New item: Enter (see "Adding items" for exactly what this does depending
   on selection and whether a new row is already open)
 - Move selection up/down: ↑ / ↓
+  (Decision: ↑/↓ while editing an item cancels the edit, discarding the
+  change, and moves the selection. This is intentional.)
 - Switch lane focus (Now ↔ Next): Tab
 - Move selected item to the other lane: ⌘M
 - Move selected item up/down within its lane: ⌥↑ / ⌥↓ (never while a text

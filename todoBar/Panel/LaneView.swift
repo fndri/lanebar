@@ -6,6 +6,7 @@ struct LaneView: View {
     let tabIndex: Int
     @ObservedObject var store: TodoStore
     var focus: FocusState<Lane?>.Binding
+    let onContentHeightChange: () -> Void
     @Environment(\.colorScheme) private var colorScheme
 
     private var laneColor: Color { Theme.color(for: lane, colorScheme: colorScheme) }
@@ -17,6 +18,18 @@ struct LaneView: View {
     /// "Publishing changes from within view updates".
     @State private var listSelection: UUID?
 
+    /// The List's row height as measured from its table. A List has no intrinsic height, so the
+    /// lane sizes it from this.
+    @State private var measuredContentHeight: CGFloat?
+
+    /// Until the table has been measured: one minimum-height row each, plus the trailing tap target.
+    private var contentHeight: CGFloat {
+        if let measuredContentHeight { return measuredContentHeight }
+        let rowCount = store.rows(in: lane, tabIndex: tabIndex).count
+        let rows = CGFloat(max(rowCount, 1)) * (Theme.rowMinHeight + Theme.rowSpacing)
+        return rowCount == 0 ? rows : rows + Theme.laneTrailingTapMinHeight + Theme.rowSpacing
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.laneHeaderSpacing) {
             header
@@ -27,8 +40,12 @@ struct LaneView: View {
                 List(selection: $listSelection) {
                     Group {
                         rows
-                        trailingTapTarget
-                            .selectionDisabled()
+                        // An empty lane has its "Add to …" row instead, so the panel's minimum
+                        // is just the headers and those rows.
+                        if !store.rows(in: lane, tabIndex: tabIndex).isEmpty {
+                            trailingTapTarget
+                                .selectionDisabled()
+                        }
                     }
                     .listRowInsets(EdgeInsets(
                         top: Theme.rowSpacing / 2, leading: rowInset,
@@ -38,6 +55,16 @@ struct LaneView: View {
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
+                .background(TableContentHeightReader { measuredContentHeight = $0 })
+                // Sized to its rows (the panel follows this ideal height); squeezed down to one row
+                // when the panel hits its maximum, and then the List scrolls.
+                .frame(
+                    minHeight: min(contentHeight, Theme.rowMinHeight + Theme.rowSpacing),
+                    idealHeight: contentHeight,
+                    maxHeight: contentHeight
+                )
+                // Runs after the update, so the panel's ideal size already includes the new height.
+                .onChange(of: contentHeight) { _, _ in onContentHeightChange() }
                 .focused(focus, equals: lane)
                 .onChange(of: listSelection) { _, id in
                     guard id != store.selectedID(in: lane) else { return }
@@ -49,9 +76,7 @@ struct LaneView: View {
                     if let id { proxy.scrollTo(id) }
                 }
             }
-            .frame(maxHeight: .infinity)
         }
-        .frame(maxHeight: .infinity)
         .padding(.bottom, Theme.laneBottomPadding)
     }
 

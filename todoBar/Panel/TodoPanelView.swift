@@ -2,6 +2,8 @@ import SwiftUI
 
 struct TodoPanelView: View {
     @ObservedObject var store: TodoStore
+    /// A lane's content height changed (rows added/removed/wrapped, tab switched): refit the panel.
+    let onContentHeightChange: () -> Void
 
     @FocusState private var focusedList: Lane?
 
@@ -9,13 +11,16 @@ struct TodoPanelView: View {
         VStack(spacing: 0) {
             TabBarView(store: store)
 
-            LaneView(title: "Now", lane: .now, tabIndex: store.activeTabIndex, store: store, focus: $focusedList)
+            LaneView(title: "Now", lane: .now, tabIndex: store.activeTabIndex, store: store, focus: $focusedList,
+                     onContentHeightChange: onContentHeightChange)
 
             Divider()
 
-            LaneView(title: "Next", lane: .next, tabIndex: store.activeTabIndex, store: store, focus: $focusedList)
+            LaneView(title: "Next", lane: .next, tabIndex: store.activeTabIndex, store: store, focus: $focusedList,
+                     onContentHeightChange: onContentHeightChange)
         }
-        .frame(width: Theme.panelWidth, height: Theme.panelHeight)
+        .frame(width: Theme.panelWidth)
+        .frame(maxHeight: .infinity, alignment: .top)
         .background(VisualEffectBackground(material: .popover))
         .clipShape(RoundedRectangle(cornerRadius: Theme.panelCornerRadius, style: .continuous))
         .onReceive(NotificationCenter.default.publisher(for: .todoPanelDidOpen)) { _ in
@@ -32,6 +37,7 @@ struct TodoPanelView: View {
         }
         // Once a text field closes, hand keyboard focus back to the lane's List. While a tab is
         // renamed the Lists must let go of focus, or the List rebuilt by the new tab re-takes it.
+        // (Releasing it for new rows / item edits too made their own focus flaky.)
         .onChange(of: store.isEditingText) { _, editing in
             if !editing {
                 focusedList = store.focusedLane

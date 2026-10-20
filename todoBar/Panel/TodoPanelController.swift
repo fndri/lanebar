@@ -23,6 +23,9 @@ final class TodoPanelController: NSObject {
     private lazy var panel: KeyablePanel = makePanel()
     private var outsideClickMonitor: Any?
     private var keyMonitor: Any?
+    /// Held directly: replacing the panel's contentView (for first-mouse) sets its
+    /// contentViewController to nil, so it can't be reached through the panel.
+    private var hosting: NSHostingController<TodoPanelView>?
     private weak var statusButton: NSStatusBarButton?
 
     init(store: TodoStore, shortcutStore: ShortcutStore) {
@@ -49,6 +52,7 @@ final class TodoPanelController: NSObject {
     private func show(relativeTo button: NSStatusBarButton) {
         statusButton = button
         store.clearSelection()
+        fitHeightToContent()
         positionPanel(relativeTo: button)
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
@@ -67,8 +71,11 @@ final class TodoPanelController: NSObject {
     }
 
     private func makePanel() -> KeyablePanel {
-        let rootView = TodoPanelView(store: store)
+        let rootView = TodoPanelView(store: store) { [weak self] in self?.fitHeightToContent() }
         let hosting = NSHostingController(rootView: rootView)
+        // No sizingOptions: with .preferredContentSize the hosting controller resizes the window
+        // itself, bottom edge fixed, fighting the top-anchored fit below.
+        self.hosting = hosting
         let panel = KeyablePanel(contentViewController: hosting)
 
         let container = FirstMouseContainerView(frame: hosting.view.bounds)
@@ -87,8 +94,20 @@ final class TodoPanelController: NSObject {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.hidesOnDeactivate = false
         panel.isMovable = false
-        panel.setContentSize(NSSize(width: Theme.panelWidth, height: Theme.panelHeight))
+        panel.setContentSize(NSSize(width: Theme.panelWidth, height: hosting.view.fittingSize.height))
         return panel
+    }
+
+    /// Fits the panel's height to its content, capped at a share of the screen (the lanes scroll
+    /// past that). Only the bottom edge moves; the top stays under the menu bar icon.
+    private func fitHeightToContent() {
+        // fittingSize is the SwiftUI ideal size: tab bar + headers + each lane's measured rows.
+        guard let content = hosting?.view.fittingSize,
+              let screen = panel.screen ?? statusButton?.window?.screen ?? NSScreen.main else { return }
+        let height = min(content.height, screen.visibleFrame.height * Theme.panelMaxScreenFraction).rounded()
+        let frame = panel.frame
+        guard height > 0, abs(frame.height - height) >= 1 else { return }
+        panel.setFrame(NSRect(x: frame.minX, y: frame.maxY - height, width: frame.width, height: height), display: true)
     }
 
     private func installOutsideClickMonitor() {

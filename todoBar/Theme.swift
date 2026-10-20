@@ -21,7 +21,8 @@ enum Theme {
 
     // Panel
     static let panelWidth: CGFloat = 320
-    static let panelHeight: CGFloat = 472
+    /// The panel fits its content up to this share of the screen's visible height, then the lanes scroll.
+    static let panelMaxScreenFraction: CGFloat = 0.7
     static let panelPadding: CGFloat = 12
     static let panelCornerRadius: CGFloat = 12
 

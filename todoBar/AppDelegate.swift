@@ -1,4 +1,5 @@
 import AppKit
+import KeyboardShortcuts
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
@@ -20,6 +21,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             button.target = self
             button.action = #selector(statusItemClicked(_:))
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        }
+
+        KeyboardShortcuts.onKeyUp(for: .togglePanel) { [weak self] in
+            guard let self, let button = self.statusItem.button else { return }
+            self.panelController.toggle(relativeTo: button)
         }
     }
 

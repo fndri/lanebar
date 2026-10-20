@@ -184,6 +184,11 @@ final class TodoPanelController: NSObject {
             return nil
         }
 
+        if isCommand, event.modifierFlags.contains(.shift), character == "c" {
+            copyCurrentTabAsMarkdown(tabIndex: tabIndex)
+            return nil
+        }
+
         if !isCommand, character == "e" {
             guard !isEditingText() else { return event }
             store.startEditingSelected(in: lane)
@@ -191,5 +196,12 @@ final class TodoPanelController: NSObject {
         }
 
         return event
+    }
+
+    private func copyCurrentTabAsMarkdown(tabIndex: Int) {
+        guard store.data.tabs.indices.contains(tabIndex) else { return }
+        let markdown = MarkdownExporter.markdown(for: store.data.tabs[tabIndex])
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(markdown, forType: .string)
     }
 }

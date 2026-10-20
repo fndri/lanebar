@@ -13,7 +13,9 @@ final class TodoPanelController: NSObject {
     private let store: TodoStore
     private lazy var panel: KeyablePanel = makePanel()
     private var outsideClickMonitor: Any?
+    private var keyDownMonitor: Any?
     private weak var statusButton: NSStatusBarButton?
+    private let tabIndex = 0
 
     init(store: TodoStore) {
         self.store = store
@@ -30,16 +32,21 @@ final class TodoPanelController: NSObject {
 
     func close() {
         removeOutsideClickMonitor()
+        removeKeyDownMonitor()
+        store.clearSelection()
+        store.editingItemID = nil
         panel.orderOut(nil)
     }
 
     private func show(relativeTo button: NSStatusBarButton) {
         statusButton = button
+        store.clearSelection()
         positionPanel(relativeTo: button)
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
         NotificationCenter.default.post(name: .todoPanelDidOpen, object: nil)
         installOutsideClickMonitor()
+        installKeyDownMonitor()
     }
 
     private func positionPanel(relativeTo button: NSStatusBarButton) {
@@ -87,5 +94,82 @@ final class TodoPanelController: NSObject {
         guard let button = statusButton, let buttonWindow = button.window else { return false }
         let buttonFrameOnScreen = buttonWindow.convertToScreen(button.frame)
         return buttonFrameOnScreen.contains(NSEvent.mouseLocation)
+    }
+
+    private func installKeyDownMonitor() {
+        removeKeyDownMonitor()
+        keyDownMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            self?.handleKeyDown(event) ?? event
+        }
+    }
+
+    private func removeKeyDownMonitor() {
+        if let monitor = keyDownMonitor {
+            NSEvent.removeMonitor(monitor)
+            keyDownMonitor = nil
+        }
+    }
+
+    private func isEditingText() -> Bool {
+        panel.firstResponder is NSTextView
+    }
+
+    private func handleKeyDown(_ event: NSEvent) -> NSEvent? {
+        guard event.window === panel else { return event }
+
+        let isCommand = event.modifierFlags.contains(.command)
+        let lane = store.focusedLane
+        let character = event.charactersIgnoringModifiers?.lowercased()
+
+        switch event.keyCode {
+        case 53: // Esc
+            if store.editingItemID != nil {
+                store.editingItemID = nil
+            } else {
+                close()
+            }
+            return nil
+        case 125: // Down arrow
+            if isCommand {
+                store.moveSelectedItem(in: lane, tabIndex: tabIndex, direction: 1)
+            } else {
+                store.moveSelection(in: lane, tabIndex: tabIndex, delta: 1)
+            }
+            panel.makeFirstResponder(nil)
+            return nil
+        case 126: // Up arrow
+            if isCommand {
+                store.moveSelectedItem(in: lane, tabIndex: tabIndex, direction: -1)
+            } else {
+                store.moveSelection(in: lane, tabIndex: tabIndex, delta: -1)
+            }
+            panel.makeFirstResponder(nil)
+            return nil
+        case 48: // Tab
+            store.focusedLane = (lane == .now) ? .ltr : .now
+            return nil
+        case 51 where isCommand: // Cmd+Delete
+            store.deleteSelected(in: lane, tabIndex: tabIndex)
+            return nil
+        case 49 where !isCommand: // Space
+            guard !isEditingText() else { return event }
+            store.toggleCompleteSelected(in: lane, tabIndex: tabIndex)
+            return nil
+        default:
+            break
+        }
+
+        if isCommand, character == "m" {
+            store.moveSelectedToOtherLane(from: lane, tabIndex: tabIndex)
+            return nil
+        }
+
+        if !isCommand, character == "e" {
+            guard !isEditingText() else { return event }
+            store.startEditingSelected(in: lane)
+            return nil
+        }
+
+        return event
     }
 }

@@ -28,6 +28,7 @@ Lightweight and simple is the top priority.
 - Move selection up/down: ↑ / ↓
 - Switch lane focus (Now ↔ Ltr): Tab
 - Move selected item to the other lane: ⌘M
+- Move selected item up/down within its lane: ⌘↑ / ⌘↓
 - Toggle complete: Space
 - Edit: E
 - Delete: ⌘⌫

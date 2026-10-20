@@ -15,7 +15,6 @@ final class TodoPanelController: NSObject {
     private var outsideClickMonitor: Any?
     private var keyDownMonitor: Any?
     private weak var statusButton: NSStatusBarButton?
-    private let tabIndex = 0
 
     init(store: TodoStore) {
         self.store = store
@@ -71,7 +70,7 @@ final class TodoPanelController: NSObject {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.hidesOnDeactivate = false
         panel.isMovable = false
-        panel.setContentSize(NSSize(width: 320, height: 440))
+        panel.setContentSize(NSSize(width: 320, height: 472))
         return panel
     }
 
@@ -119,15 +118,36 @@ final class TodoPanelController: NSObject {
 
         let isCommand = event.modifierFlags.contains(.command)
         let lane = store.focusedLane
+        let tabIndex = store.activeTabIndex
         let character = event.charactersIgnoringModifiers?.lowercased()
 
         switch event.keyCode {
         case 53: // Esc
             if store.editingItemID != nil {
                 store.editingItemID = nil
+            } else if store.renamingTabID != nil {
+                store.cancelRenameTab()
             } else {
                 close()
             }
+            return nil
+        case 18 where isCommand: // Cmd+1
+            store.setActiveTab(index: 0)
+            return nil
+        case 19 where isCommand: // Cmd+2
+            store.setActiveTab(index: 1)
+            return nil
+        case 20 where isCommand: // Cmd+3
+            store.setActiveTab(index: 2)
+            return nil
+        case 21 where isCommand: // Cmd+4
+            store.setActiveTab(index: 3)
+            return nil
+        case 33 where isCommand: // Cmd+[
+            store.activatePreviousTab()
+            return nil
+        case 30 where isCommand: // Cmd+]
+            store.activateNextTab()
             return nil
         case 125: // Down arrow
             if isCommand {

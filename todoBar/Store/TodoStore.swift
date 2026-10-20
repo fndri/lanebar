@@ -8,9 +8,16 @@ final class TodoStore: ObservableObject {
     @Published var selectedNowID: UUID?
     @Published var selectedLtrID: UUID?
     @Published var editingItemID: UUID?
+    @Published var renamingTabID: UUID?
+
+    static let maxTabCount = 4
 
     init() {
         self.data = PersistenceManager.load()
+    }
+
+    var activeTabIndex: Int {
+        data.tabs.indices.contains(data.activeTabIndex) ? data.activeTabIndex : 0
     }
 
     func items(in lane: Lane, tabIndex: Int) -> [TodoItem] {
@@ -166,6 +173,64 @@ final class TodoStore: ObservableObject {
         setSelectedID(nil, in: lane)
         setSelectedID(id, in: otherLane)
         focusedLane = otherLane
+    }
+
+    // MARK: - Tabs
+
+    func addTab() {
+        guard data.tabs.count < Self.maxTabCount else { return }
+        let newTab = TodoTab(name: "Untitled")
+        data.tabs.append(newTab)
+        data.activeTabIndex = data.tabs.count - 1
+        clearSelection()
+        editingItemID = nil
+        renamingTabID = newTab.id
+        persist()
+    }
+
+    func renameTab(id: UUID, newName: String) {
+        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let idx = data.tabs.firstIndex(where: { $0.id == id }), !trimmed.isEmpty {
+            data.tabs[idx].name = trimmed
+            persist()
+        }
+        renamingTabID = nil
+    }
+
+    func cancelRenameTab() {
+        renamingTabID = nil
+    }
+
+    func deleteTab(id: UUID) {
+        guard data.tabs.count > 1, let idx = data.tabs.firstIndex(where: { $0.id == id }) else { return }
+        data.tabs.remove(at: idx)
+        if renamingTabID == id { renamingTabID = nil }
+        data.activeTabIndex = min(data.activeTabIndex, data.tabs.count - 1)
+        resetUIStateForTabSwitch()
+        persist()
+    }
+
+    func setActiveTab(index: Int) {
+        guard data.tabs.indices.contains(index), index != data.activeTabIndex else { return }
+        data.activeTabIndex = index
+        resetUIStateForTabSwitch()
+        persist()
+    }
+
+    func activatePreviousTab() {
+        guard !data.tabs.isEmpty else { return }
+        setActiveTab(index: (activeTabIndex - 1 + data.tabs.count) % data.tabs.count)
+    }
+
+    func activateNextTab() {
+        guard !data.tabs.isEmpty else { return }
+        setActiveTab(index: (activeTabIndex + 1) % data.tabs.count)
+    }
+
+    private func resetUIStateForTabSwitch() {
+        clearSelection()
+        editingItemID = nil
+        focusedLane = .now
     }
 
     private func persist() {

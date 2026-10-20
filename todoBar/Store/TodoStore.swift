@@ -1,6 +1,5 @@
 import Combine
 import Foundation
-import SwiftUI
 
 final class TodoStore: ObservableObject {
     @Published private(set) var data: AppData
@@ -10,13 +9,22 @@ final class TodoStore: ObservableObject {
     @Published var selectedLtrID: UUID?
     @Published var editingItemID: UUID?
     @Published var renamingTabID: UUID?
-    @Published var nowInputText: String = ""
-    @Published var ltrInputText: String = ""
+    @Published var newRowLane: Lane?
+    @Published var newRowInsertAfterID: UUID?
+    @Published var newRowText: String = ""
 
     static let maxTabCount = 4
 
     init() {
         self.data = PersistenceManager.load()
+    }
+
+    // Temporary diagnostic helper; remove once the click/keyboard bugs are confirmed fixed.
+    func debugSnapshot() -> String {
+        func short(_ id: UUID?) -> String { id.map { String($0.uuidString.prefix(8)) } ?? "nil" }
+        return "focusedLane=\(focusedLane) selectedNow=\(short(selectedNowID)) selectedLtr=\(short(selectedLtrID)) " +
+            "editing=\(short(editingItemID)) renaming=\(short(renamingTabID)) " +
+            "newRowLane=\(newRowLane.map { "\($0)" } ?? "nil") newRowAfter=\(short(newRowInsertAfterID))"
     }
 
     var activeTabIndex: Int {
@@ -50,38 +58,58 @@ final class TodoStore: ObservableObject {
         selectedLtrID = nil
     }
 
-    func inputTextBinding(for lane: Lane) -> Binding<String> {
-        Binding(
-            get: { lane == .now ? self.nowInputText : self.ltrInputText },
-            set: { newValue in
-                switch lane {
-                case .now: self.nowInputText = newValue
-                case .ltr: self.ltrInputText = newValue
-                }
-            }
-        )
+    // MARK: - New-row entry (replaces the always-visible input field)
+
+    func startNewRow(in lane: Lane, afterID: UUID?) {
+        newRowLane = lane
+        newRowInsertAfterID = afterID
+        newRowText = ""
+        setSelectedID(nil, in: lane)
     }
 
-    func submitCurrentInput(tabIndex: Int) {
-        switch focusedLane {
-        case .now:
-            addItem(text: nowInputText, lane: .now, tabIndex: tabIndex)
-            nowInputText = ""
-        case .ltr:
-            addItem(text: ltrInputText, lane: .ltr, tabIndex: tabIndex)
-            ltrInputText = ""
+    func commitNewRow(tabIndex: Int) {
+        guard let lane = newRowLane else { return }
+        let trimmed = newRowText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            endNewRowEntry()
+            return
         }
+        let newItem = TodoItem(text: trimmed)
+        insertItem(newItem, in: lane, tabIndex: tabIndex, afterID: newRowInsertAfterID)
+        newRowInsertAfterID = newItem.id
+        newRowText = ""
     }
 
-    func addItem(text: String, lane: Lane, tabIndex: Int) {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, data.tabs.indices.contains(tabIndex) else { return }
-        let item = TodoItem(text: trimmed)
+    func endNewRowEntry() {
+        if let lane = newRowLane, let lastSavedID = newRowInsertAfterID {
+            setSelectedID(lastSavedID, in: lane)
+        }
+        newRowLane = nil
+        newRowInsertAfterID = nil
+        newRowText = ""
+    }
+
+    func discardNewRow() {
+        newRowLane = nil
+        newRowInsertAfterID = nil
+        newRowText = ""
+    }
+
+    private func insertItem(_ item: TodoItem, in lane: Lane, tabIndex: Int, afterID: UUID?) {
+        guard data.tabs.indices.contains(tabIndex) else { return }
         switch lane {
         case .now:
-            data.tabs[tabIndex].nowItems.append(item)
+            if let afterID, let idx = data.tabs[tabIndex].nowItems.firstIndex(where: { $0.id == afterID }) {
+                data.tabs[tabIndex].nowItems.insert(item, at: idx + 1)
+            } else {
+                data.tabs[tabIndex].nowItems.append(item)
+            }
         case .ltr:
-            data.tabs[tabIndex].ltrItems.append(item)
+            if let afterID, let idx = data.tabs[tabIndex].ltrItems.firstIndex(where: { $0.id == afterID }) {
+                data.tabs[tabIndex].ltrItems.insert(item, at: idx + 1)
+            } else {
+                data.tabs[tabIndex].ltrItems.append(item)
+            }
         }
         persist()
     }
@@ -235,6 +263,7 @@ final class TodoStore: ObservableObject {
         data.activeTabIndex = data.tabs.count - 1
         clearSelection()
         editingItemID = nil
+        discardNewRow()
         renamingTabID = newTab.id
         persist()
     }
@@ -281,6 +310,7 @@ final class TodoStore: ObservableObject {
     private func resetUIStateForTabSwitch() {
         clearSelection()
         editingItemID = nil
+        discardNewRow()
         focusedLane = .now
     }
 

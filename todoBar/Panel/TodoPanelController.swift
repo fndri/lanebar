@@ -9,6 +9,13 @@ final class KeyablePanel: NSPanel {
     override var canBecomeKey: Bool { true }
 }
 
+/// Wraps the SwiftUI hosting view so the panel's very first click (right after it
+/// opens) is delivered to the control under the cursor instead of being consumed
+/// just to make the panel key.
+final class FirstMouseContainerView: NSView {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
 final class TodoPanelController: NSObject {
     private let store: TodoStore
     private let shortcutStore: ShortcutStore
@@ -36,6 +43,7 @@ final class TodoPanelController: NSObject {
         removeKeyDownMonitor()
         store.clearSelection()
         store.editingItemID = nil
+        store.discardNewRow()
         panel.orderOut(nil)
     }
 
@@ -63,6 +71,14 @@ final class TodoPanelController: NSObject {
         let rootView = TodoPanelView(store: store)
         let hosting = NSHostingController(rootView: rootView)
         let panel = KeyablePanel(contentViewController: hosting)
+
+        let container = FirstMouseContainerView(frame: hosting.view.bounds)
+        container.autoresizingMask = [.width, .height]
+        hosting.view.frame = container.bounds
+        hosting.view.autoresizingMask = [.width, .height]
+        container.addSubview(hosting.view)
+        panel.contentView = container
+
         panel.styleMask = [.nonactivatingPanel, .borderless]
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -72,7 +88,7 @@ final class TodoPanelController: NSObject {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.hidesOnDeactivate = false
         panel.isMovable = false
-        panel.setContentSize(NSSize(width: 320, height: 472))
+        panel.setContentSize(NSSize(width: Theme.panelWidth, height: Theme.panelHeight))
         return panel
     }
 
@@ -116,15 +132,20 @@ final class TodoPanelController: NSObject {
     }
 
     /// Actions that must still fire while a text field is being edited, regardless of
-    /// what key they're bound to: list navigation out of the add-item field, switching
-    /// which field is focused, submitting the add-item field, and the cancel/close gesture.
+    /// what key they're bound to: list navigation out of a row, switching which lane is
+    /// focused, saving/continuing a new row, and the cancel/close gesture.
     private static let alwaysActiveWhileEditingText: Set<ShortcutAction> = [
-        .moveSelectionUp, .moveSelectionDown, .switchLaneFocus, .addItem, .closePanel
+        .moveSelectionUp, .moveSelectionDown, .switchLaneFocus, .newItem, .closePanel
     ]
 
     private func handleKeyDown(_ event: NSEvent) -> NSEvent? {
-        guard event.window === panel else { return event }
-        guard let action = shortcutStore.action(matching: event) else { return event }
+        guard event.window === panel else {
+            print("[keyDown] ignored, event.window=\(String(describing: event.window)) != panel")
+            return event
+        }
+        let action = shortcutStore.action(matching: event)
+        print("[keyDown] keyCode=\(event.keyCode) mods=\(event.modifierFlags.rawValue) matchedAction=\(String(describing: action)) firstResponder=\(String(describing: panel.firstResponder)) \(store.debugSnapshot())")
+        guard let action else { return event }
 
         // A binding with no Cmd/Ctrl/Option can type a character (or, for Shift+key,
         // an uppercase one), so — unless the action is one of the exceptions above —
@@ -132,6 +153,7 @@ final class TodoPanelController: NSObject {
         // includes Cmd/Ctrl/Option never conflicts with typing, so it always fires.
         let hasSafeModifier = !event.modifierFlags.intersection([.command, .control, .option]).isEmpty
         if !hasSafeModifier, isEditingText(), !Self.alwaysActiveWhileEditingText.contains(action) {
+            print("[keyDown] suppressed: isEditingText=true, action \(action) not in alwaysActiveWhileEditingText")
             return event
         }
 
@@ -141,7 +163,9 @@ final class TodoPanelController: NSObject {
         switch action {
         case .closePanel:
             // Always active, even while editing/renaming, since it's also the cancel gesture.
-            if store.editingItemID != nil {
+            if store.newRowLane != nil {
+                store.discardNewRow()
+            } else if store.editingItemID != nil {
                 store.editingItemID = nil
             } else if store.renamingTabID != nil {
                 store.cancelRenameTab()
@@ -149,18 +173,37 @@ final class TodoPanelController: NSObject {
                 close()
             }
             return nil
-        case .addItem:
-            // Only the add-item field (not an item edit or tab rename) owns this action.
-            guard isEditingText(), store.editingItemID == nil, store.renamingTabID == nil else { return event }
-            store.submitCurrentInput(tabIndex: tabIndex)
+        case .newItem:
+            // An existing item's edit field or a tab-rename field owns Enter natively.
+            guard store.editingItemID == nil, store.renamingTabID == nil else {
+                print("[keyDown] newItem passthrough: editing or renaming in progress")
+                return event
+            }
+            // Never swallow Enter mid-IME-composition — let it confirm the composition.
+            if let textView = panel.firstResponder as? NSTextView, textView.hasMarkedText() {
+                print("[keyDown] newItem passthrough: hasMarkedText (IME composing)")
+                return event
+            }
+            if store.newRowLane != nil {
+                print("[keyDown] newItem -> commitNewRow lane=\(lane) \(store.debugSnapshot())")
+                store.commitNewRow(tabIndex: tabIndex)
+            } else {
+                let afterID = store.selectedID(in: lane)
+                print("[keyDown] newItem -> startNewRow lane=\(lane) afterID=\(String(describing: afterID))")
+                store.startNewRow(in: lane, afterID: afterID)
+            }
             return nil
         case .moveSelectionDown:
+            print("[keyDown] moveSelectionDown lane=\(lane) before=\(String(describing: store.selectedID(in: lane)))")
             store.moveSelection(in: lane, tabIndex: tabIndex, delta: 1)
             panel.makeFirstResponder(nil)
+            print("[keyDown] moveSelectionDown after=\(String(describing: store.selectedID(in: lane)))")
             return nil
         case .moveSelectionUp:
+            print("[keyDown] moveSelectionUp lane=\(lane) before=\(String(describing: store.selectedID(in: lane)))")
             store.moveSelection(in: lane, tabIndex: tabIndex, delta: -1)
             panel.makeFirstResponder(nil)
+            print("[keyDown] moveSelectionUp after=\(String(describing: store.selectedID(in: lane)))")
             return nil
         case .switchLaneFocus:
             store.focusedLane = (lane == .now) ? .ltr : .now

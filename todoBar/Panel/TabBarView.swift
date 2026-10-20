@@ -8,24 +8,26 @@ struct TabBarView: View {
     @FocusState private var renameFieldFocused: Bool
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: Theme.tabSpacing) {
             ForEach(store.data.tabs) { tab in
-                tabButton(for: tab)
+                tabSegment(for: tab)
+                    .frame(maxWidth: .infinity)
             }
 
             if store.data.tabs.count < TodoStore.maxTabCount {
-                Button(action: { store.addTab() }) {
+                Button(action: {
+                    print("[click] addTab")
+                    store.addTab()
+                }) {
                     Image(systemName: "plus")
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .padding(.horizontal, 6)
+                .padding(.horizontal, Theme.rowHorizontalPadding)
             }
-
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 10)
-        .padding(.top, 8)
+        .padding(.horizontal, Theme.panelPadding)
+        .padding(.top, Theme.panelPadding)
         .alert(
             "Delete \"\(tabPendingDelete?.name ?? "")\"?",
             isPresented: Binding(
@@ -48,14 +50,16 @@ struct TabBarView: View {
     }
 
     @ViewBuilder
-    private func tabButton(for tab: TodoTab) -> some View {
+    private func tabSegment(for tab: TodoTab) -> some View {
         let isActive = store.data.tabs.firstIndex(where: { $0.id == tab.id }) == store.activeTabIndex
         let isRenaming = store.renamingTabID == tab.id
+        let unfinishedCount = tab.nowItems.filter { !$0.isDone }.count + tab.ltrItems.filter { !$0.isDone }.count
 
         Group {
             if isRenaming {
                 TextField("", text: $renameText)
                     .textFieldStyle(.plain)
+                    .multilineTextAlignment(.center)
                     .focused($renameFieldFocused)
                     .onAppear {
                         renameText = tab.name
@@ -64,36 +68,39 @@ struct TabBarView: View {
                     .onSubmit {
                         store.renameTab(id: tab.id, newName: renameText)
                     }
-                    .frame(minWidth: 50)
             } else {
-                Text(tab.name)
-                    .lineLimit(1)
-                    .onTapGesture(count: 2) {
+                HStack(spacing: Theme.tabSpacing) {
+                    Text(tab.name)
+                        .lineLimit(1)
+                    if unfinishedCount > 0 {
+                        Text("\(unfinishedCount)")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    print("[click] tab select tab=\(tab.name)")
+                    if let idx = store.data.tabs.firstIndex(where: { $0.id == tab.id }) {
+                        store.setActiveTab(index: idx)
+                    }
+                }
+                .contextMenu {
+                    Button("Rename") {
                         store.renamingTabID = tab.id
                     }
-                    .onTapGesture {
-                        if let idx = store.data.tabs.firstIndex(where: { $0.id == tab.id }) {
-                            store.setActiveTab(index: idx)
-                        }
+                    Button("Delete") {
+                        requestDelete(tab)
                     }
-                    .contextMenu {
-                        Button("Rename") {
-                            store.renamingTabID = tab.id
-                        }
-                        Button("Delete") {
-                            requestDelete(tab)
-                        }
-                        .disabled(store.data.tabs.count <= 1)
-                    }
+                    .disabled(store.data.tabs.count <= 1)
+                }
             }
         }
-        .font(.subheadline)
-        .fontWeight(isActive ? .semibold : .regular)
+        .font(.system(size: Theme.tabFontSize, weight: isActive ? .semibold : .regular))
         .foregroundStyle(isActive ? Color.primary : Color.secondary)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(isActive ? Color.primary.opacity(0.08) : Color.clear)
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .padding(.vertical, Theme.tabVerticalPadding)
+        .frame(maxWidth: .infinity)
+        .background(isActive ? Color.primary.opacity(Theme.tabActiveFillOpacity) : Color.clear)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.selectionCornerRadius, style: .continuous))
     }
 
     private func requestDelete(_ tab: TodoTab) {

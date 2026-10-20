@@ -5,54 +5,129 @@ struct LaneView: View {
     let lane: Lane
     let tabIndex: Int
     @ObservedObject var store: TodoStore
-    var fieldFocus: FocusState<Lane?>.Binding
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var laneColor: Color { Theme.color(for: lane, colorScheme: colorScheme) }
+    private var isFocused: Bool { store.focusedLane == lane }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.headline)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 12)
-                .padding(.top, 10)
-
-            TextField("Add to \(title)…", text: store.inputTextBinding(for: lane))
-                .textFieldStyle(.plain)
-                .padding(8)
-                .background(Color.primary.opacity(0.06))
-                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                .padding(.horizontal, 12)
-                .focused(fieldFocus, equals: lane)
+        VStack(alignment: .leading, spacing: Theme.laneHeaderSpacing) {
+            header
+                .padding(.horizontal, Theme.panelPadding)
+                .padding(.top, Theme.laneHeaderTopPadding)
 
             ScrollView {
-                LazyVStack(spacing: 2) {
-                    ForEach(store.items(in: lane, tabIndex: tabIndex)) { item in
-                        TodoRowView(
-                            item: item,
-                            isSelected: store.selectedID(in: lane) == item.id,
-                            isEditing: store.editingItemID == item.id,
-                            onSelect: {
-                                store.focusedLane = lane
-                                store.setSelectedID(item.id, in: lane)
-                                fieldFocus.wrappedValue = nil
-                            },
-                            onToggle: {
-                                store.toggleComplete(itemID: item.id, lane: lane, tabIndex: tabIndex)
-                            },
-                            onDelete: {
-                                store.deleteItem(itemID: item.id, lane: lane, tabIndex: tabIndex)
-                            },
-                            onCommitEdit: { newText in
-                                store.updateItemText(itemID: item.id, newText: newText, lane: lane, tabIndex: tabIndex)
-                                store.editingItemID = nil
-                            }
-                        )
-                        .id(item.id)
-                    }
+                LazyVStack(alignment: .leading, spacing: Theme.rowSpacing) {
+                    rows
+                    trailingTapTarget
                 }
-                .padding(.horizontal, 8)
+                .padding(.horizontal, Theme.laneRowHorizontalInset)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxHeight: .infinity)
+        }
+        .frame(maxHeight: .infinity)
+        .padding(.bottom, Theme.laneBottomPadding)
+    }
+
+    private var header: some View {
+        let items = store.items(in: lane, tabIndex: tabIndex)
+        let unfinishedCount = items.filter { !$0.isDone }.count
+        return HStack(spacing: Theme.laneHeaderSpacing) {
+            Text(title.uppercased())
+                .font(.system(size: Theme.laneHeaderFontSize, weight: .semibold))
+                .foregroundStyle(laneColor)
+            Text("\(unfinishedCount)")
+                .font(.system(size: Theme.laneHeaderFontSize))
+                .foregroundStyle(laneColor.opacity(Theme.laneHeaderCountOpacity))
+            Rectangle()
+                .fill(laneColor)
+                .frame(height: 1)
+        }
+        .opacity(isFocused ? 1.0 : Theme.unfocusedLaneOpacity)
+    }
+
+    @ViewBuilder
+    private var rows: some View {
+        let items = store.items(in: lane, tabIndex: tabIndex)
+        let isNewRowHere = store.newRowLane == lane
+
+        if items.isEmpty {
+            if isNewRowHere {
+                NewRowView(store: store)
+            } else {
+                addRowButton
+            }
+        } else {
+            ForEach(items) { item in
+                TodoRowView(
+                    item: item,
+                    isSelected: store.selectedID(in: lane) == item.id,
+                    isEditing: store.editingItemID == item.id,
+                    onSelect: {
+                        print("[click] onSelect lane=\(lane) item=\(item.id)")
+                        store.focusedLane = lane
+                        store.setSelectedID(item.id, in: lane)
+                    },
+                    onToggle: {
+                        print("[click] onToggle lane=\(lane) item=\(item.id)")
+                        store.toggleComplete(itemID: item.id, lane: lane, tabIndex: tabIndex)
+                    },
+                    onDelete: {
+                        print("[click] onDelete lane=\(lane) item=\(item.id)")
+                        store.deleteItem(itemID: item.id, lane: lane, tabIndex: tabIndex)
+                    },
+                    onCommitEdit: { newText in
+                        store.updateItemText(itemID: item.id, newText: newText, lane: lane, tabIndex: tabIndex)
+                        store.editingItemID = nil
+                    }
+                )
+                .id(item.id)
+
+                if isNewRowHere, store.newRowInsertAfterID == item.id {
+                    NewRowView(store: store)
+                }
+            }
+
+            if isNewRowHere, store.newRowInsertAfterID == nil {
+                NewRowView(store: store)
             }
         }
-        .padding(.bottom, 8)
-        .frame(maxHeight: .infinity)
+    }
+
+    private var addRowButton: some View {
+        Button {
+            print("[click] addRowButton lane=\(lane)")
+            store.focusedLane = lane
+            store.startNewRow(in: lane, afterID: nil)
+        } label: {
+            HStack(spacing: Theme.rowContentSpacing) {
+                Image(systemName: "plus")
+                    .foregroundStyle(laneColor)
+                Text("Add to \(title)")
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+            }
+            .font(.system(size: Theme.itemFontSize))
+            .frame(minHeight: Theme.rowMinHeight)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// A non-overlapping sibling at the END of the list (not a background behind the
+    /// rows), so it never competes with a row's own Buttons for the same tap.
+    private var trailingTapTarget: some View {
+        Button {
+            guard store.newRowLane == nil else { return }
+            print("[click] trailingTapTarget lane=\(lane)")
+            store.focusedLane = lane
+            store.startNewRow(in: lane, afterID: nil)
+        } label: {
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: Theme.laneTrailingTapMinHeight)
+        }
+        .buttonStyle(.plain)
     }
 }

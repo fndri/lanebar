@@ -22,34 +22,99 @@ Lightweight and simple is the top priority.
 - Implement the todo panel with NSStatusItem + NSPanel (do NOT use MenuBarExtra).
   It must appear over full-screen apps: collectionBehavior should include
   .canJoinAllSpaces and .fullScreenAuxiliary.
-  Clicking outside the panel closes it. When opened, the input field is focused
-  immediately.
+  Clicking outside the panel closes it. On open: nothing is selected, the
+  focused lane is Now, and no row is in edit mode — see "Adding items" below
+  for what Enter does from this state.
+- Background: an NSVisualEffectView using the popover material (behind-window
+  blending), so it follows the system light/dark appearance.
+
+## Visual design
+- All colors and sizes live in one file, Theme.swift, so they can be tweaked
+  in one place.
+- Panel width ~320pt; outer content padding 12pt.
+- Lane colors (used only for the lane header label, its count, the header
+  hairline, and the lane's "+" icons — item text always stays the primary
+  label color):
+  - Now: #A86500 in light mode, #E8A33D in dark mode.
+  - Ltr: #6B6FA8 in light mode, #9EA2D9 in dark mode.
 
 ## Structure
 - Up to 4 tabs (folders). Adding is disabled when there are 4.
   Tabs can be added, renamed, and deleted.
-  - A compact tab bar sits at the top of the panel, above the Now lane.
-  - A "+" button at the end of the tab bar adds a tab; it is hidden or
-    disabled when there are 4 tabs. A new tab is named "Untitled" and
-    immediately enters rename mode.
-  - Double-click a tab to rename it inline. Enter commits, Esc cancels
-    (same rule as item editing: Esc while renaming must not close the panel).
+  - Segmented-control style, filling the panel's width. Each segment shows
+    the tab's name and its unfinished-item count. The active tab has a
+    subtle filled background and primary text; inactive tabs have no fill
+    and secondary text. A "+" sits at the end while there are fewer than 4
+    tabs. No app-name header and no gear icon.
+  - A new tab is named "Untitled" and immediately enters rename mode.
   - Right-click a tab shows a context menu with "Rename" and "Delete".
+    Rename is reached only through this menu (not double-click — stacking a
+    double-tap gesture next to the single-tap "switch tab" gesture delayed
+    every single click). Renaming is inline; Enter commits, Esc cancels
+    (same rule as item editing: Esc while renaming must not close the panel).
   - Deleting a tab that has items asks for confirmation first; deleting an
     empty tab needs no confirmation. The last remaining tab cannot be
     deleted (Delete is disabled).
   - An empty name on commit is not allowed: revert to the previous name.
-  - Switching tabs clears the selection, cancels any inline edit, and
-    focuses the Now input field.
+  - Switching tabs clears the selection, cancels any inline edit or
+    in-progress new row, and focuses the Now lane.
 - Each tab has two lanes, Now and Ltr, stacked vertically (Now on top, Ltr below).
-- New items are added to the currently focused lane.
+- New items are added to the currently focused lane — see "Adding items".
 - Completed items are just shown as checked. No automatic deletion.
+
+## Lane header
+- "NOW" / "LTR" in caps, 12pt semibold, lane color, followed by the count of
+  unfinished items (12pt, lane color at ~60% opacity), then a 1pt hairline
+  in the lane color extending to the right edge.
+- The focused lane's header is shown at full opacity; the other lane's
+  header (label, count, and hairline together) is at ~50% opacity. This is
+  the only indicator of which lane Enter will add to.
+
+## Rows
+- Item text: 15pt regular, both lanes. Wraps, never truncates. No dividers
+  between rows. Row minimum height 30pt.
+- Checkbox: rounded square, 16pt, 4pt corner radius, 1.5pt stroke in the
+  system tertiary color when unchecked. Checked: filled with a neutral grey
+  (not the lane color) plus a checkmark.
+- Completed item text: secondary color + strikethrough.
+- Selection: a subtle neutral rounded-rect fill (6pt radius), like a
+  highlighted menu row. Never changes the text color.
+- The delete ("×") button only shows on hover or while the row is selected.
+- Clicking anywhere on a row (not just the text) selects it; the checkbox and
+  delete button keep their own separate click targets.
+
+## Adding items
+There is no always-visible input field. Instead:
+- Empty lane: a "+ Add to Now" / "+ Add to Ltr" row (lane-colored "+") shows
+  at the top of that lane. Clicking it starts a new row there.
+- Non-empty lane: no input row is shown.
+- New Item (default Enter) with an item selected → inserts a new empty row
+  directly below it, in edit mode.
+- New Item with nothing selected → inserts a new empty row at the bottom of
+  the focused lane, in edit mode.
+- On panel open: nothing is selected, focused lane is Now, so New Item adds
+  to the bottom of Now. Tab still switches the focused lane.
+- Clicking empty space in a lane below its last item → new row at the
+  bottom of that lane.
+- Continuous entry: New Item on a new row that has text saves it and
+  immediately opens another new row directly below it, still in edit mode.
+  New Item on an EMPTY new row ends entry, removes that empty row, and
+  selects the last item that was saved in that session (if any).
+- An empty new row is discarded on New Item, Esc, or losing focus. Esc on a
+  new row that has text also discards it (same rule as cancelling an item
+  edit).
+- Korean (and other) IME composition: New Item never acts while the field
+  has marked/uncommitted text (NSTextView.hasMarkedText()) — composition
+  must finish first.
+- E still starts editing the selected item's text; all other shortcuts are
+  unchanged.
 
 ## Keyboard (every shortcut is customizable in Settings; these are the defaults)
 - Toggle panel (global): unset by default (⌃⌥Space conflicts with macOS's
   "Select next source in Input menu"). The user sets it in Settings;
   clicking the menu bar icon always works regardless.
-- Add item: Enter (in the input field)
+- New item: Enter (see "Adding items" for exactly what this does depending
+  on selection and whether a new row is already open)
 - Move selection up/down: ↑ / ↓
 - Switch lane focus (Now ↔ Ltr): Tab
 - Move selected item to the other lane: ⌘M
@@ -74,8 +139,8 @@ Lightweight and simple is the top priority.
 - Layout: General section first, then one "Shortcuts" list, action name on
   the left and its recorder on the right, grouped into:
   - Global: toggle panel
-  - Items: add, move selection up/down, switch lane focus, move to other
-    lane, toggle complete, edit, delete, reorder up/down
+  - Items: new item, move selection up/down, switch lane focus, move to
+    other lane, toggle complete, edit, delete, reorder up/down
   - Tabs: ⌘1–⌘4, previous/next tab
   - Other: copy as Markdown, close panel
   A "Restore Defaults" button sits at the bottom.
@@ -90,7 +155,7 @@ Lightweight and simple is the top priority.
   binding itself, not the action: a binding with no Cmd/Ctrl/Option (plain
   keys, Shift+key, arrows, Tab, Space, Return, Esc) only fires when no text
   field is active, except for the handful that must still work inside one
-  (↑/↓ out of the add-item field, Tab, Return for Add Item, and Esc). A
+  (↑/↓ out of a row's edit field, Tab, Return for New Item, and Esc). A
   binding that includes Cmd/Ctrl/Option always fires. This makes rebinding
   safe — e.g. rebinding Delete to a plain letter won't eat that letter while
   typing a new item.

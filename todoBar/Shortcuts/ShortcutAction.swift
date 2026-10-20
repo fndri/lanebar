@@ -7,7 +7,7 @@ enum ShortcutGroup: String, CaseIterable {
 }
 
 enum ShortcutAction: String, CaseIterable, Codable, Hashable {
-    case addItem
+    case newItem
     case moveSelectionUp
     case moveSelectionDown
     case switchLaneFocus
@@ -28,7 +28,7 @@ enum ShortcutAction: String, CaseIterable, Codable, Hashable {
 
     var group: ShortcutGroup {
         switch self {
-        case .addItem, .moveSelectionUp, .moveSelectionDown, .switchLaneFocus, .moveToOtherLane,
+        case .newItem, .moveSelectionUp, .moveSelectionDown, .switchLaneFocus, .moveToOtherLane,
              .toggleComplete, .edit, .delete, .reorderUp, .reorderDown:
             return .items
         case .switchTab1, .switchTab2, .switchTab3, .switchTab4, .previousTab, .nextTab:
@@ -40,7 +40,7 @@ enum ShortcutAction: String, CaseIterable, Codable, Hashable {
 
     var displayName: String {
         switch self {
-        case .addItem: return "Add Item"
+        case .newItem: return "New Item"
         case .moveSelectionUp: return "Move Selection Up"
         case .moveSelectionDown: return "Move Selection Down"
         case .switchLaneFocus: return "Switch Lane Focus"
@@ -63,7 +63,7 @@ enum ShortcutAction: String, CaseIterable, Codable, Hashable {
 
     var defaultCombo: KeyCombo {
         switch self {
-        case .addItem: return KeyCombo(keyCode: 36, modifierFlags: [], displaySymbol: "↩")
+        case .newItem: return KeyCombo(keyCode: 36, modifierFlags: [], displaySymbol: "↩")
         case .moveSelectionUp: return KeyCombo(keyCode: 126, modifierFlags: [], displaySymbol: "↑")
         case .moveSelectionDown: return KeyCombo(keyCode: 125, modifierFlags: [], displaySymbol: "↓")
         case .switchLaneFocus: return KeyCombo(keyCode: 48, modifierFlags: [], displaySymbol: "⇥")

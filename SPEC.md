@@ -1,6 +1,6 @@
 # todoBar Spec
 
-A macOS menu bar todo app in Swift + SwiftUI. Target macOS 13+.
+A macOS menu bar todo app in Swift + SwiftUI. Target macOS 14+.
 The only allowed external dependency is KeyboardShortcuts (sindresorhus).
 Lightweight and simple is the top priority.
 

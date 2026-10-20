@@ -15,8 +15,16 @@ final class TodoStore: ObservableObject {
 
     static let maxTabCount = 4
 
-    init() {
-        self.data = PersistenceManager.load()
+    private let save: (AppData) -> Void
+
+    // Injectable so tests never touch the real data.json.
+    convenience init() {
+        self.init(data: PersistenceManager.load(), save: PersistenceManager.save)
+    }
+
+    init(data: AppData, save: @escaping (AppData) -> Void) {
+        self.data = data
+        self.save = save
     }
 
     // Temporary diagnostic helper; remove once the click/keyboard bugs are confirmed fixed.
@@ -315,6 +323,6 @@ final class TodoStore: ObservableObject {
     }
 
     private func persist() {
-        PersistenceManager.save(data)
+        save(data)
     }
 }

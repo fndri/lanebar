@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 enum PersistenceManager {
     private static let directoryURL: URL = {
@@ -21,7 +22,7 @@ enum PersistenceManager {
             let raw = try Data(contentsOf: fileURL)
             return try JSONDecoder().decode(AppData.self, from: raw)
         } catch {
-            NSLog("todoBar: failed to decode data.json (\(error)). Quarantining corrupt file and starting fresh.")
+            Logger.store.error("failed to decode data.json (\(error, privacy: .public)). Quarantining corrupt file and starting fresh.")
             quarantineCorruptFile()
             let fresh = AppData.defaultData
             save(fresh)
@@ -37,7 +38,7 @@ enum PersistenceManager {
             let encoded = try encoder.encode(data)
             try encoded.write(to: fileURL, options: .atomic)
         } catch {
-            NSLog("todoBar: failed to save data.json: \(error)")
+            Logger.store.error("failed to save data.json: \(error, privacy: .public)")
         }
     }
 
@@ -53,7 +54,7 @@ enum PersistenceManager {
         do {
             try FileManager.default.moveItem(at: fileURL, to: quarantineURL)
         } catch {
-            NSLog("todoBar: failed to quarantine corrupt data.json: \(error)")
+            Logger.store.error("failed to quarantine corrupt data.json: \(error, privacy: .public)")
         }
     }
 }

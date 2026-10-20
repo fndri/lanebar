@@ -1,4 +1,5 @@
 import SwiftUI
+import os
 
 struct LaneView: View {
     let title: String
@@ -65,16 +66,16 @@ struct LaneView: View {
                     isSelected: store.selectedID(in: lane) == item.id,
                     isEditing: store.editingItemID == item.id,
                     onSelect: {
-                        print("[click] onSelect lane=\(lane) item=\(item.id)")
+                        Logger.input.debug("[click] onSelect lane=\(String(describing: lane), privacy: .public) item=\(item.id, privacy: .public)")
                         store.focusedLane = lane
                         store.setSelectedID(item.id, in: lane)
                     },
                     onToggle: {
-                        print("[click] onToggle lane=\(lane) item=\(item.id)")
+                        Logger.input.debug("[click] onToggle lane=\(String(describing: lane), privacy: .public) item=\(item.id, privacy: .public)")
                         store.toggleComplete(itemID: item.id, lane: lane, tabIndex: tabIndex)
                     },
                     onDelete: {
-                        print("[click] onDelete lane=\(lane) item=\(item.id)")
+                        Logger.input.debug("[click] onDelete lane=\(String(describing: lane), privacy: .public) item=\(item.id, privacy: .public)")
                         store.deleteItem(itemID: item.id, lane: lane, tabIndex: tabIndex)
                     },
                     onCommitEdit: { newText in
@@ -97,7 +98,7 @@ struct LaneView: View {
 
     private var addRowButton: some View {
         Button {
-            print("[click] addRowButton lane=\(lane)")
+            Logger.input.debug("[click] addRowButton lane=\(String(describing: lane), privacy: .public)")
             store.focusedLane = lane
             store.startNewRow(in: lane, afterID: nil)
         } label: {
@@ -120,7 +121,7 @@ struct LaneView: View {
     private var trailingTapTarget: some View {
         Button {
             guard store.newRowLane == nil else { return }
-            print("[click] trailingTapTarget lane=\(lane)")
+            Logger.input.debug("[click] trailingTapTarget lane=\(String(describing: lane), privacy: .public)")
             store.focusedLane = lane
             store.startNewRow(in: lane, afterID: nil)
         } label: {

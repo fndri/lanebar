@@ -1,4 +1,5 @@
 import AppKit
+import os
 import SwiftUI
 
 extension Notification.Name {
@@ -140,11 +141,11 @@ final class TodoPanelController: NSObject {
 
     private func handleKeyDown(_ event: NSEvent) -> NSEvent? {
         guard event.window === panel else {
-            print("[keyDown] ignored, event.window=\(String(describing: event.window)) != panel")
+            Logger.input.debug("[keyDown] ignored, event.window=\(String(describing: event.window), privacy: .public) != panel")
             return event
         }
         let action = shortcutStore.action(matching: event)
-        print("[keyDown] keyCode=\(event.keyCode) mods=\(event.modifierFlags.rawValue) matchedAction=\(String(describing: action)) firstResponder=\(String(describing: panel.firstResponder)) \(store.debugSnapshot())")
+        Logger.input.debug("[keyDown] keyCode=\(event.keyCode, privacy: .public) mods=\(event.modifierFlags.rawValue, privacy: .public) matchedAction=\(String(describing: action), privacy: .public) firstResponder=\(String(describing: self.panel.firstResponder), privacy: .public) \(self.store.debugSnapshot(), privacy: .public)")
         guard let action else { return event }
 
         // A binding with no Cmd/Ctrl/Option can type a character (or, for Shift+key,
@@ -153,7 +154,7 @@ final class TodoPanelController: NSObject {
         // includes Cmd/Ctrl/Option never conflicts with typing, so it always fires.
         let hasSafeModifier = !event.modifierFlags.intersection([.command, .control, .option]).isEmpty
         if !hasSafeModifier, isEditingText(), !Self.alwaysActiveWhileEditingText.contains(action) {
-            print("[keyDown] suppressed: isEditingText=true, action \(action) not in alwaysActiveWhileEditingText")
+            Logger.input.debug("[keyDown] suppressed: isEditingText=true, action \(String(describing: action), privacy: .public) not in alwaysActiveWhileEditingText")
             return event
         }
 
@@ -176,34 +177,34 @@ final class TodoPanelController: NSObject {
         case .newItem:
             // An existing item's edit field or a tab-rename field owns Enter natively.
             guard store.editingItemID == nil, store.renamingTabID == nil else {
-                print("[keyDown] newItem passthrough: editing or renaming in progress")
+                Logger.input.debug("[keyDown] newItem passthrough: editing or renaming in progress")
                 return event
             }
             // Never swallow Enter mid-IME-composition — let it confirm the composition.
             if let textView = panel.firstResponder as? NSTextView, textView.hasMarkedText() {
-                print("[keyDown] newItem passthrough: hasMarkedText (IME composing)")
+                Logger.input.debug("[keyDown] newItem passthrough: hasMarkedText (IME composing)")
                 return event
             }
             if store.newRowLane != nil {
-                print("[keyDown] newItem -> commitNewRow lane=\(lane) \(store.debugSnapshot())")
+                Logger.input.debug("[keyDown] newItem -> commitNewRow lane=\(String(describing: lane), privacy: .public) \(self.store.debugSnapshot(), privacy: .public)")
                 store.commitNewRow(tabIndex: tabIndex)
             } else {
                 let afterID = store.selectedID(in: lane)
-                print("[keyDown] newItem -> startNewRow lane=\(lane) afterID=\(String(describing: afterID))")
+                Logger.input.debug("[keyDown] newItem -> startNewRow lane=\(String(describing: lane), privacy: .public) afterID=\(String(describing: afterID), privacy: .public)")
                 store.startNewRow(in: lane, afterID: afterID)
             }
             return nil
         case .moveSelectionDown:
-            print("[keyDown] moveSelectionDown lane=\(lane) before=\(String(describing: store.selectedID(in: lane)))")
+            Logger.input.debug("[keyDown] moveSelectionDown lane=\(String(describing: lane), privacy: .public) before=\(String(describing: self.store.selectedID(in: lane)), privacy: .public)")
             store.moveSelection(in: lane, tabIndex: tabIndex, delta: 1)
             panel.makeFirstResponder(nil)
-            print("[keyDown] moveSelectionDown after=\(String(describing: store.selectedID(in: lane)))")
+            Logger.input.debug("[keyDown] moveSelectionDown after=\(String(describing: self.store.selectedID(in: lane)), privacy: .public)")
             return nil
         case .moveSelectionUp:
-            print("[keyDown] moveSelectionUp lane=\(lane) before=\(String(describing: store.selectedID(in: lane)))")
+            Logger.input.debug("[keyDown] moveSelectionUp lane=\(String(describing: lane), privacy: .public) before=\(String(describing: self.store.selectedID(in: lane)), privacy: .public)")
             store.moveSelection(in: lane, tabIndex: tabIndex, delta: -1)
             panel.makeFirstResponder(nil)
-            print("[keyDown] moveSelectionUp after=\(String(describing: store.selectedID(in: lane)))")
+            Logger.input.debug("[keyDown] moveSelectionUp after=\(String(describing: self.store.selectedID(in: lane)), privacy: .public)")
             return nil
         case .switchLaneFocus:
             store.focusedLane = (lane == .now) ? .ltr : .now

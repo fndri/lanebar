@@ -10,14 +10,30 @@
 		CC6958DA3086C6A0005A23CF /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = CC6958D93086C6A0005A23CF /* KeyboardShortcuts */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		CCBAA66230874CC1002F9AFB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CC6958C23086C5DC005A23CF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CC6958C93086C5DC005A23CF;
+			remoteInfo = todoBar;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		CC6958CA3086C5DC005A23CF /* todoBar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = todoBar.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		CCBAA65E30874CC1002F9AFB /* todoBarTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = todoBarTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		CC6958CC3086C5DC005A23CF /* todoBar */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = todoBar;
+			sourceTree = "<group>";
+		};
+		CCBAA65F30874CC1002F9AFB /* todoBarTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = todoBarTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -29,6 +45,11 @@
 				CC6958DA3086C6A0005A23CF /* KeyboardShortcuts in Frameworks */,
 			);
 		};
+		CCBAA65B30874CC1002F9AFB /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -36,6 +57,7 @@
 			isa = PBXGroup;
 			children = (
 				CC6958CC3086C5DC005A23CF /* todoBar */,
+				CCBAA65F30874CC1002F9AFB /* todoBarTests */,
 				CC6958CB3086C5DC005A23CF /* Products */,
 			);
 			sourceTree = "<group>";
@@ -44,6 +66,7 @@
 			isa = PBXGroup;
 			children = (
 				CC6958CA3086C5DC005A23CF /* todoBar.app */,
+				CCBAA65E30874CC1002F9AFB /* todoBarTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -72,6 +95,27 @@
 			productReference = CC6958CA3086C5DC005A23CF /* todoBar.app */;
 			productType = "com.apple.product-type.application";
 		};
+		CCBAA65D30874CC1002F9AFB /* todoBarTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CCBAA66630874CC1002F9AFB /* Build configuration list for PBXNativeTarget "todoBarTests" */;
+			buildPhases = (
+				CCBAA65A30874CC1002F9AFB /* Sources */,
+				CCBAA65B30874CC1002F9AFB /* Frameworks */,
+				CCBAA65C30874CC1002F9AFB /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				CCBAA66330874CC1002F9AFB /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				CCBAA65F30874CC1002F9AFB /* todoBarTests */,
+			);
+			name = todoBarTests;
+			productName = todoBarTests;
+			productReference = CCBAA65E30874CC1002F9AFB /* todoBarTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -84,6 +128,10 @@
 				TargetAttributes = {
 					CC6958C93086C5DC005A23CF = {
 						CreatedOnToolsVersion = 27.1;
+					};
+					CCBAA65D30874CC1002F9AFB = {
+						CreatedOnToolsVersion = 27.1;
+						TestTargetID = CC6958C93086C5DC005A23CF;
 					};
 				};
 			};
@@ -105,12 +153,18 @@
 			projectRoot = "";
 			targets = (
 				CC6958C93086C5DC005A23CF /* todoBar */,
+				CCBAA65D30874CC1002F9AFB /* todoBarTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		CC6958C83086C5DC005A23CF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		CCBAA65C30874CC1002F9AFB /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
 			);
@@ -123,7 +177,20 @@
 			files = (
 			);
 		};
+		CCBAA65A30874CC1002F9AFB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		CCBAA66330874CC1002F9AFB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CC6958C93086C5DC005A23CF /* todoBar */;
+			targetProxy = CCBAA66230874CC1002F9AFB /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		CC6958D33086C5DD005A23CF /* Debug configuration for PBXProject "todoBar" */ = {
@@ -308,6 +375,44 @@
 			};
 			name = Release;
 		};
+		CCBAA66430874CC1002F9AFB /* Debug configuration for PBXNativeTarget "todoBarTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.todo.todoBarTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/todoBar.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/todoBar";
+			};
+			name = Debug;
+		};
+		CCBAA66530874CC1002F9AFB /* Release configuration for PBXNativeTarget "todoBarTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.todo.todoBarTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/todoBar.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/todoBar";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -324,6 +429,14 @@
 			buildConfigurations = (
 				CC6958D63086C5DD005A23CF /* Debug configuration for PBXNativeTarget "todoBar" */,
 				CC6958D73086C5DD005A23CF /* Release configuration for PBXNativeTarget "todoBar" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		CCBAA66630874CC1002F9AFB /* Build configuration list for PBXNativeTarget "todoBarTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CCBAA66430874CC1002F9AFB /* Debug configuration for PBXNativeTarget "todoBarTests" */,
+				CCBAA66530874CC1002F9AFB /* Release configuration for PBXNativeTarget "todoBarTests" */,
 			);
 			defaultConfigurationName = Release;
 		};

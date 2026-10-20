@@ -1,4 +1,5 @@
 import Foundation
+import os
 import ServiceManagement
 
 enum LaunchAtLogin {
@@ -14,7 +15,7 @@ enum LaunchAtLogin {
                 try SMAppService.mainApp.unregister()
             }
         } catch {
-            NSLog("todoBar: failed to set Launch at Login: \(error)")
+            Logger.store.error("failed to set Launch at Login: \(error, privacy: .public)")
         }
     }
 }

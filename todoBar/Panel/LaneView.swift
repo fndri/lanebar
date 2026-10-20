@@ -12,15 +12,10 @@ struct LaneView: View {
     private var isFocused: Bool { store.focusedLane == lane }
     private let rowInset = Theme.laneRowHorizontalInset - Theme.listBuiltInRowInset
 
-    private var selection: Binding<UUID?> {
-        Binding(
-            get: { store.selectedID(in: lane) },
-            set: { id in
-                store.setSelectedID(id, in: lane)
-                if id != nil { store.focusedLane = lane }
-            }
-        )
-    }
+    /// The List writes its selection while SwiftUI is mid-update, so it goes into view state
+    /// and reaches the store via onChange — writing the store directly warned
+    /// "Publishing changes from within view updates".
+    @State private var listSelection: UUID?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.laneHeaderSpacing) {
@@ -29,7 +24,7 @@ struct LaneView: View {
                 .padding(.top, Theme.laneHeaderTopPadding)
 
             ScrollViewReader { proxy in
-                List(selection: selection) {
+                List(selection: $listSelection) {
                     Group {
                         rows
                         trailingTapTarget
@@ -44,7 +39,13 @@ struct LaneView: View {
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
                 .focused(focus, equals: lane)
-                .onChange(of: store.selectedID(in: lane)) { _, id in
+                .onChange(of: listSelection) { _, id in
+                    guard id != store.selectedID(in: lane) else { return }
+                    store.setSelectedID(id, in: lane)
+                    if id != nil { store.focusedLane = lane }
+                }
+                .onChange(of: store.selectedID(in: lane), initial: true) { _, id in
+                    listSelection = id
                     if let id { proxy.scrollTo(id) }
                 }
             }
@@ -97,7 +98,7 @@ struct LaneView: View {
                     }
                 )
             case .newRow:
-                NewRowView(store: store)
+                NewRowView(store: store, session: store.newRowSessionID)
                     .id(store.newRowSessionID)
                     .selectionDisabled()
             }
@@ -106,8 +107,7 @@ struct LaneView: View {
 
     private var addRowButton: some View {
         Button {
-            store.focusedLane = lane
-            store.startNewRow(in: lane, afterID: nil)
+            store.startNewRowFromClick(in: lane, tabIndex: tabIndex)
         } label: {
             HStack(spacing: Theme.rowContentSpacing) {
                 Image(systemName: "plus")
@@ -127,9 +127,7 @@ struct LaneView: View {
     /// The last List row: clicking the empty space below the items starts a new row at the bottom.
     private var trailingTapTarget: some View {
         Button {
-            guard store.newRowLane == nil else { return }
-            store.focusedLane = lane
-            store.startNewRow(in: lane, afterID: nil)
+            store.startNewRowFromClick(in: lane, tabIndex: tabIndex)
         } label: {
             Color.clear
                 .frame(maxWidth: .infinity)

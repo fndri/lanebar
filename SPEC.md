@@ -36,7 +36,7 @@ Lightweight and simple is the top priority.
   hairline, and the lane's "+" icons — item text always stays the primary
   label color):
   - Now: #A86500 in light mode, #E8A33D in dark mode.
-  - Ltr: #6B6FA8 in light mode, #9EA2D9 in dark mode.
+  - Next: #6B6FA8 in light mode, #9EA2D9 in dark mode.
 
 ## Structure
 - Up to 4 tabs (folders). Adding is disabled when there are 4.
@@ -46,24 +46,29 @@ Lightweight and simple is the top priority.
     subtle filled background and primary text; inactive tabs have no fill
     and secondary text. A "+" sits at the end while there are fewer than 4
     tabs. No app-name header and no gear icon.
-  - A new tab is named "Untitled" and immediately enters rename mode.
+  - A new tab is named "Untitled" and immediately enters rename mode with
+    the whole name selected, so typing replaces it. Return saves the typed
+    name (blank → stays "Untitled"). Esc, clicking elsewhere, or closing the
+    panel keeps "Untitled". In every case rename mode ends — no lingering
+    cursor in the tab.
   - Right-click a tab shows a context menu with "Rename" and "Delete".
     Rename is reached only through this menu (not double-click — stacking a
     double-tap gesture next to the single-tap "switch tab" gesture delayed
     every single click). Renaming is inline; Enter commits, Esc cancels
     (same rule as item editing: Esc while renaming must not close the panel).
+    Clicking elsewhere also cancels (keeps the previous name).
   - Deleting a tab that has items asks for confirmation first; deleting an
     empty tab needs no confirmation. The last remaining tab cannot be
     deleted (Delete is disabled).
   - An empty name on commit is not allowed: revert to the previous name.
   - Switching tabs clears the selection, cancels any inline edit or
     in-progress new row, and focuses the Now lane.
-- Each tab has two lanes, Now and Ltr, stacked vertically (Now on top, Ltr below).
+- Each tab has two lanes, Now and Next, stacked vertically (Now on top, Next below).
 - New items are added to the currently focused lane — see "Adding items".
 - Completed items are just shown as checked. No automatic deletion.
 
 ## Lane header
-- "NOW" / "LTR" in caps, 12pt semibold, lane color, followed by the count of
+- "NOW" / "NEXT" in caps, 12pt semibold, lane color, followed by the count of
   unfinished items (12pt, lane color at ~60% opacity), then a 1pt hairline
   in the lane color extending to the right edge.
 - The focused lane's header is shown at full opacity; the other lane's
@@ -85,7 +90,7 @@ Lightweight and simple is the top priority.
 
 ## Adding items
 There is no always-visible input field. Instead:
-- Empty lane: a "+ Add to Now" / "+ Add to Ltr" row (lane-colored "+") shows
+- Empty lane: a "+ Add to Now" / "+ Add to Next" row (lane-colored "+") shows
   at the top of that lane. Clicking it starts a new row there.
 - Non-empty lane: no input row is shown.
 - New Item (default Enter) with an item selected → inserts a new empty row
@@ -103,6 +108,18 @@ There is no always-visible input field. Instead:
 - An empty new row is discarded on New Item, Esc, or losing focus. Esc on a
   new row that has text also discards it (same rule as cancelling an item
   edit).
+
+## Clicking elsewhere while editing
+- Clicking anywhere else in the panel while a new row or an item edit is
+  open first ends it: an empty new row is discarded, a new row with text is
+  saved, an item edit is saved. (Esc and ↑/↓ still cancel instead.)
+- Then the click does its own action on the FIRST click — selects that item,
+  switches the focused lane, or opens a new row there. Never a second click.
+- Every click in a lane sets the focused lane to that lane.
+
+## Esc / Return routing
+- Esc and Return go to the active text field first (tab rename, new row,
+  item edit). Only when nothing is being edited does Esc close the panel.
 - Korean (and other) IME composition: New Item never acts while the field
   has marked/uncommitted text (NSTextView.hasMarkedText()) — composition
   must finish first.
@@ -116,15 +133,16 @@ There is no always-visible input field. Instead:
 - New item: Enter (see "Adding items" for exactly what this does depending
   on selection and whether a new row is already open)
 - Move selection up/down: ↑ / ↓
-- Switch lane focus (Now ↔ Ltr): Tab
+- Switch lane focus (Now ↔ Next): Tab
 - Move selected item to the other lane: ⌘M
-- Move selected item up/down within its lane: ⌘↑ / ⌘↓
+- Move selected item up/down within its lane: ⌥↑ / ⌥↓ (never while a text
+  field is being edited — there ⌥↑/⌥↓ keep moving the text cursor)
 - Toggle complete: Space
 - Edit: E
 - Delete: ⌘⌫
-- Switch tab: ⌘1–⌘4, previous/next tab: ⌘[ / ⌘]
+- Switch tab: ⌘1–⌘4
 - Copy current tab as Markdown: ⌘⇧C
-  (format: "## Now" followed by - [ ] / - [x] items, then "## Ltr")
+  (format: "## Now" followed by - [ ] / - [x] items, then "## Next")
 - Close panel: Esc
 
 ## Settings window (Right click → Settings…, a separate regular window)
@@ -133,7 +151,12 @@ There is no always-visible input field. Instead:
 - A "Shortcuts" section with a recorder for every action above.
   Use KeyboardShortcuts.Recorder for the global shortcut.
   For in-app shortcuts, build a custom recorder, store bindings in UserDefaults,
-  and handle them in the panel with SwiftUI .onKeyPress.
+  and handle them in the panel with an AppKit local keyDown monitor
+  (NSEvent.addLocalMonitorForEvents), scoped to the panel window, installed
+  when the panel opens and removed when it closes. Handled keys are swallowed
+  so the List doesn't also act on them. Not SwiftUI .onKeyPress: its handler
+  runs inside a view update, so store changes made there are flagged as
+  "Publishing changes from within view updates".
   Warn on duplicate bindings, and include a "Restore Defaults" button.
 - Do not add any other settings.
 - Layout: General section first, then one "Shortcuts" list, action name on
@@ -141,7 +164,7 @@ There is no always-visible input field. Instead:
   - Global: toggle panel
   - Items: new item, move selection up/down, switch lane focus, move to
     other lane, toggle complete, edit, delete, reorder up/down
-  - Tabs: ⌘1–⌘4, previous/next tab
+  - Tabs: ⌘1–⌘4
   - Other: copy as Markdown, close panel
   A "Restore Defaults" button sits at the bottom.
 - Recorder behavior (in-app shortcuts): clicking a recorder shows
@@ -156,7 +179,8 @@ There is no always-visible input field. Instead:
   keys, Shift+key, arrows, Tab, Space, Return, Esc) only fires when no text
   field is active, except for the handful that must still work inside one
   (↑/↓ out of a row's edit field, Tab, Return for New Item, and Esc). A
-  binding that includes Cmd/Ctrl/Option always fires. This makes rebinding
+  binding that includes Cmd/Ctrl/Option always fires, except Move Item
+  Up/Down, which never fires while a text field is being edited. This makes rebinding
   safe — e.g. rebinding Delete to a plain letter won't eat that letter while
   typing a new item.
 - Changes take effect immediately, no restart, and are stored in
@@ -172,7 +196,7 @@ There is no always-visible input field. Instead:
 
 ## Stages
 Do not build everything at once. Stop after each stage so I can run it in Xcode:
-1. Left click on menu bar icon → NSPanel, Now/Ltr lanes for a single tab,
+1. Left click on menu bar icon → NSPanel, Now/Next lanes for a single tab,
    add/complete/delete, JSON storage
 2. Right-click menu (Settings window as an empty shell, Launch at Login, Quit)
 3. All keyboard controls (hardcoded defaults)

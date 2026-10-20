@@ -11,8 +11,13 @@ struct KeyCombo: Codable, Equatable {
         self.displaySymbol = displaySymbol
     }
 
+    /// Only ⌘⌃⌥⇧ count: AppKit adds .numericPad/.function to arrow-key events (so recorded
+    /// arrow combos carry them) while hardcoded defaults don't.
+    private static let comparedModifiers = NSEvent.ModifierFlags([.command, .control, .option, .shift]).rawValue
+
     func matches(_ other: KeyCombo) -> Bool {
-        keyCode == other.keyCode && modifierFlags == other.modifierFlags
+        keyCode == other.keyCode
+            && modifierFlags & Self.comparedModifiers == other.modifierFlags & Self.comparedModifiers
     }
 
     var displayString: String {

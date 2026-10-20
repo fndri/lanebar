@@ -6,12 +6,15 @@ final class TodoStore: ObservableObject {
 
     @Published var focusedLane: Lane = .now
     @Published var selectedNowID: UUID?
-    @Published var selectedLtrID: UUID?
+    @Published var selectedNextID: UUID?
     @Published var editingItemID: UUID?
     @Published var renamingTabID: UUID?
     @Published var newRowLane: Lane?
     @Published var newRowInsertAfterID: UUID?
     @Published var newRowText: String = ""
+    /// Held here (like newRowText) so the rename field is created already showing the name —
+    /// set any later and select-all would run on an empty or stale field.
+    @Published var renameText: String = ""
     /// Fresh per new-row session (stable across continuous-entry commits), so the List
     /// doesn't revive the previous session's row view with its stale focus state.
     private(set) var newRowSessionID = UUID()
@@ -33,7 +36,7 @@ final class TodoStore: ObservableObject {
     // Temporary diagnostic helper; remove once the click/keyboard bugs are confirmed fixed.
     func debugSnapshot() -> String {
         func short(_ id: UUID?) -> String { id.map { String($0.uuidString.prefix(8)) } ?? "nil" }
-        return "focusedLane=\(focusedLane) selectedNow=\(short(selectedNowID)) selectedLtr=\(short(selectedLtrID)) " +
+        return "focusedLane=\(focusedLane) selectedNow=\(short(selectedNowID)) selectedNext=\(short(selectedNextID)) " +
             "editing=\(short(editingItemID)) renaming=\(short(renamingTabID)) " +
             "newRowLane=\(newRowLane.map { "\($0)" } ?? "nil") newRowAfter=\(short(newRowInsertAfterID))"
     }
@@ -46,32 +49,34 @@ final class TodoStore: ObservableObject {
         guard data.tabs.indices.contains(tabIndex) else { return [] }
         switch lane {
         case .now: return data.tabs[tabIndex].nowItems
-        case .ltr: return data.tabs[tabIndex].ltrItems
+        case .next: return data.tabs[tabIndex].nextItems
         }
     }
 
     func selectedID(in lane: Lane) -> UUID? {
         switch lane {
         case .now: return selectedNowID
-        case .ltr: return selectedLtrID
+        case .next: return selectedNextID
         }
     }
 
     func setSelectedID(_ id: UUID?, in lane: Lane) {
         switch lane {
         case .now: selectedNowID = id
-        case .ltr: selectedLtrID = id
+        case .next: selectedNextID = id
         }
     }
 
     func clearSelection() {
         selectedNowID = nil
-        selectedLtrID = nil
+        selectedNextID = nil
     }
 
     // MARK: - New-row entry (replaces the always-visible input field)
 
     func startNewRow(in lane: Lane, afterID: UUID?) {
+        // One text entry at a time: a lingering rename would also make Return skip this row.
+        renamingTabID = nil
         newRowSessionID = UUID()
         newRowLane = lane
         newRowInsertAfterID = afterID
@@ -107,6 +112,33 @@ final class TodoStore: ObservableObject {
         newRowText = ""
     }
 
+    /// Focus left the new row (a click elsewhere): saved if it has text, discarded if empty.
+    /// `session` stops a row view that was just replaced from finishing its replacement.
+    func finishNewRow(session: UUID? = nil, tabIndex: Int) {
+        guard let lane = newRowLane, session == nil || session == newRowSessionID else { return }
+        let trimmed = newRowText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty {
+            insertItem(TodoItem(text: trimmed), in: lane, tabIndex: tabIndex, afterID: newRowInsertAfterID)
+        }
+        discardNewRow()
+    }
+
+    /// A click on "Add to …" or a lane's empty space. Buttons don't take focus, so the open
+    /// new row is finished here rather than by its focus loss.
+    func startNewRowFromClick(in lane: Lane, tabIndex: Int) {
+        finishNewRow(tabIndex: tabIndex)
+        focusedLane = lane
+        startNewRow(in: lane, afterID: nil)
+    }
+
+    /// Closing the panel drops any entry in progress; a new tab keeps "Untitled".
+    func resetForPanelClose() {
+        clearSelection()
+        editingItemID = nil
+        discardNewRow()
+        renamingTabID = nil
+    }
+
     private func insertItem(_ item: TodoItem, in lane: Lane, tabIndex: Int, afterID: UUID?) {
         guard data.tabs.indices.contains(tabIndex) else { return }
         switch lane {
@@ -116,11 +148,11 @@ final class TodoStore: ObservableObject {
             } else {
                 data.tabs[tabIndex].nowItems.append(item)
             }
-        case .ltr:
-            if let afterID, let idx = data.tabs[tabIndex].ltrItems.firstIndex(where: { $0.id == afterID }) {
-                data.tabs[tabIndex].ltrItems.insert(item, at: idx + 1)
+        case .next:
+            if let afterID, let idx = data.tabs[tabIndex].nextItems.firstIndex(where: { $0.id == afterID }) {
+                data.tabs[tabIndex].nextItems.insert(item, at: idx + 1)
             } else {
-                data.tabs[tabIndex].ltrItems.append(item)
+                data.tabs[tabIndex].nextItems.append(item)
             }
         }
         persist()
@@ -133,9 +165,9 @@ final class TodoStore: ObservableObject {
             if let i = data.tabs[tabIndex].nowItems.firstIndex(where: { $0.id == itemID }) {
                 data.tabs[tabIndex].nowItems[i].isDone.toggle()
             }
-        case .ltr:
-            if let i = data.tabs[tabIndex].ltrItems.firstIndex(where: { $0.id == itemID }) {
-                data.tabs[tabIndex].ltrItems[i].isDone.toggle()
+        case .next:
+            if let i = data.tabs[tabIndex].nextItems.firstIndex(where: { $0.id == itemID }) {
+                data.tabs[tabIndex].nextItems[i].isDone.toggle()
             }
         }
         persist()
@@ -146,31 +178,31 @@ final class TodoStore: ObservableObject {
         switch lane {
         case .now:
             data.tabs[tabIndex].nowItems.removeAll { $0.id == itemID }
-        case .ltr:
-            data.tabs[tabIndex].ltrItems.removeAll { $0.id == itemID }
+        case .next:
+            data.tabs[tabIndex].nextItems.removeAll { $0.id == itemID }
         }
         persist()
     }
 
     func hasCompletedItems(tabIndex: Int) -> Bool {
         guard data.tabs.indices.contains(tabIndex) else { return false }
-        return data.tabs[tabIndex].nowItems.contains { $0.isDone } || data.tabs[tabIndex].ltrItems.contains { $0.isDone }
+        return data.tabs[tabIndex].nowItems.contains { $0.isDone } || data.tabs[tabIndex].nextItems.contains { $0.isDone }
     }
 
     func clearCompleted(tabIndex: Int) {
         guard data.tabs.indices.contains(tabIndex) else { return }
         data.tabs[tabIndex].nowItems.removeAll { $0.isDone }
-        data.tabs[tabIndex].ltrItems.removeAll { $0.isDone }
+        data.tabs[tabIndex].nextItems.removeAll { $0.isDone }
 
         if let id = selectedNowID, !data.tabs[tabIndex].nowItems.contains(where: { $0.id == id }) {
             selectedNowID = nil
         }
-        if let id = selectedLtrID, !data.tabs[tabIndex].ltrItems.contains(where: { $0.id == id }) {
-            selectedLtrID = nil
+        if let id = selectedNextID, !data.tabs[tabIndex].nextItems.contains(where: { $0.id == id }) {
+            selectedNextID = nil
         }
         if let id = editingItemID,
            !data.tabs[tabIndex].nowItems.contains(where: { $0.id == id }),
-           !data.tabs[tabIndex].ltrItems.contains(where: { $0.id == id }) {
+           !data.tabs[tabIndex].nextItems.contains(where: { $0.id == id }) {
             editingItemID = nil
         }
 
@@ -185,9 +217,9 @@ final class TodoStore: ObservableObject {
             if let i = data.tabs[tabIndex].nowItems.firstIndex(where: { $0.id == itemID }) {
                 data.tabs[tabIndex].nowItems[i].text = trimmed
             }
-        case .ltr:
-            if let i = data.tabs[tabIndex].ltrItems.firstIndex(where: { $0.id == itemID }) {
-                data.tabs[tabIndex].ltrItems[i].text = trimmed
+        case .next:
+            if let i = data.tabs[tabIndex].nextItems.firstIndex(where: { $0.id == itemID }) {
+                data.tabs[tabIndex].nextItems[i].text = trimmed
             }
         }
         persist()
@@ -236,27 +268,27 @@ final class TodoStore: ObservableObject {
             let newIndex = idx + direction
             guard data.tabs[tabIndex].nowItems.indices.contains(newIndex) else { return }
             data.tabs[tabIndex].nowItems.swapAt(idx, newIndex)
-        case .ltr:
-            guard let idx = data.tabs[tabIndex].ltrItems.firstIndex(where: { $0.id == id }) else { return }
+        case .next:
+            guard let idx = data.tabs[tabIndex].nextItems.firstIndex(where: { $0.id == id }) else { return }
             let newIndex = idx + direction
-            guard data.tabs[tabIndex].ltrItems.indices.contains(newIndex) else { return }
-            data.tabs[tabIndex].ltrItems.swapAt(idx, newIndex)
+            guard data.tabs[tabIndex].nextItems.indices.contains(newIndex) else { return }
+            data.tabs[tabIndex].nextItems.swapAt(idx, newIndex)
         }
         persist()
     }
 
     func moveSelectedToOtherLane(from lane: Lane, tabIndex: Int) {
         guard let id = selectedID(in: lane), data.tabs.indices.contains(tabIndex) else { return }
-        let otherLane: Lane = lane == .now ? .ltr : .now
+        let otherLane: Lane = lane == .now ? .next : .now
 
         switch lane {
         case .now:
             guard let idx = data.tabs[tabIndex].nowItems.firstIndex(where: { $0.id == id }) else { return }
             let item = data.tabs[tabIndex].nowItems.remove(at: idx)
-            data.tabs[tabIndex].ltrItems.append(item)
-        case .ltr:
-            guard let idx = data.tabs[tabIndex].ltrItems.firstIndex(where: { $0.id == id }) else { return }
-            let item = data.tabs[tabIndex].ltrItems.remove(at: idx)
+            data.tabs[tabIndex].nextItems.append(item)
+        case .next:
+            guard let idx = data.tabs[tabIndex].nextItems.firstIndex(where: { $0.id == id }) else { return }
+            let item = data.tabs[tabIndex].nextItems.remove(at: idx)
             data.tabs[tabIndex].nowItems.append(item)
         }
         persist()
@@ -276,7 +308,7 @@ final class TodoStore: ObservableObject {
         clearSelection()
         editingItemID = nil
         discardNewRow()
-        renamingTabID = newTab.id
+        startRenamingTab(id: newTab.id)
         persist()
     }
 
@@ -287,6 +319,12 @@ final class TodoStore: ObservableObject {
             persist()
         }
         renamingTabID = nil
+    }
+
+    func startRenamingTab(id: UUID) {
+        guard let tab = data.tabs.first(where: { $0.id == id }) else { return }
+        renameText = tab.name
+        renamingTabID = id
     }
 
     func cancelRenameTab() {
@@ -307,16 +345,6 @@ final class TodoStore: ObservableObject {
         data.activeTabIndex = index
         resetUIStateForTabSwitch()
         persist()
-    }
-
-    func activatePreviousTab() {
-        guard !data.tabs.isEmpty else { return }
-        setActiveTab(index: (activeTabIndex - 1 + data.tabs.count) % data.tabs.count)
-    }
-
-    func activateNextTab() {
-        guard !data.tabs.isEmpty else { return }
-        setActiveTab(index: (activeTabIndex + 1) % data.tabs.count)
     }
 
     // MARK: - Lane rows
@@ -346,7 +374,9 @@ final class TodoStore: ObservableObject {
     /// A binding with no Cmd/Ctrl/Option can type a character, so — unless the action is
     /// one of the exceptions above — it must not fire while a text field is being edited.
     static func shortcutFires(_ action: ShortcutAction, hasCommandModifier: Bool, isEditingText: Bool) -> Bool {
-        hasCommandModifier || !isEditingText || alwaysActiveWhileEditingText.contains(action)
+        // Reordering never fires while typing, so its keys (default ⌥↑/⌥↓) keep their text-cursor meaning.
+        if isEditingText && (action == .reorderUp || action == .reorderDown) { return false }
+        return hasCommandModifier || !isEditingText || alwaysActiveWhileEditingText.contains(action)
     }
 
     /// Runs an in-panel shortcut against the focused lane. Returns false when the key should
@@ -369,7 +399,7 @@ final class TodoStore: ObservableObject {
             editingItemID = nil
             moveSelection(in: lane, tabIndex: tabIndex, delta: action == .moveSelectionDown ? 1 : -1)
         case .switchLaneFocus:
-            focusedLane = lane == .now ? .ltr : .now
+            focusedLane = lane == .now ? .next : .now
         case .moveToOtherLane:
             moveSelectedToOtherLane(from: lane, tabIndex: tabIndex)
         case .toggleComplete:
@@ -390,10 +420,6 @@ final class TodoStore: ObservableObject {
             setActiveTab(index: 2)
         case .switchTab4:
             setActiveTab(index: 3)
-        case .previousTab:
-            activatePreviousTab()
-        case .nextTab:
-            activateNextTab()
         case .closePanel, .copyMarkdown:
             return false
         }

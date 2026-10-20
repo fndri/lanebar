@@ -31,6 +31,10 @@ struct TodoRowView: View {
                         editingText = item.text
                         editorFocused = true
                     }
+                    // Clicking elsewhere saves the edit; Esc / ↑↓ end editing first, so they still cancel.
+                    .onChange(of: editorFocused) { _, focused in
+                        if !focused && isEditing { onCommitEdit(editingText) }
+                    }
             } else {
                 Text(item.text)
                     .font(.system(size: Theme.itemFontSize))

@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 @testable import todoBar
 
@@ -8,8 +8,8 @@ struct TodoStoreTests {
     let b = TodoItem(text: "b")
     let c = TodoItem(text: "c")
 
-    func makeStore(now: [TodoItem] = [], ltr: [TodoItem] = []) -> TodoStore {
-        TodoStore(data: AppData(tabs: [TodoTab(name: "Main", nowItems: now, ltrItems: ltr)]), save: { _ in })
+    func makeStore(now: [TodoItem] = [], next: [TodoItem] = []) -> TodoStore {
+        TodoStore(data: AppData(tabs: [TodoTab(name: "Main", nowItems: now, nextItems: next)]), save: { _ in })
     }
 
     // MARK: - Selection
@@ -36,9 +36,9 @@ struct TodoStoreTests {
 
     @Test func moveSelectionInEmptyLaneClears() {
         let store = makeStore(now: [a])
-        store.selectedLtrID = a.id
-        store.moveSelection(in: .ltr, tabIndex: 0, delta: 1)
-        #expect(store.selectedLtrID == nil)
+        store.selectedNextID = a.id
+        store.moveSelection(in: .next, tabIndex: 0, delta: 1)
+        #expect(store.selectedNextID == nil)
     }
 
     // MARK: - New row
@@ -74,16 +74,16 @@ struct TodoStoreTests {
 
     @Test func committingEmptyNewRowEndsEntryAndSelectsLastSaved() {
         let store = makeStore()
-        store.startNewRow(in: .ltr, afterID: nil)
+        store.startNewRow(in: .next, afterID: nil)
         store.newRowText = "x"
         store.commitNewRow(tabIndex: 0)
-        let saved = store.items(in: .ltr, tabIndex: 0)
+        let saved = store.items(in: .next, tabIndex: 0)
         store.newRowText = "   "
         store.commitNewRow(tabIndex: 0)
 
         #expect(saved.map(\.text) == ["x"])
         #expect(store.newRowLane == nil)
-        #expect(store.selectedLtrID == saved.first?.id)
+        #expect(store.selectedNextID == saved.first?.id)
     }
 
     @Test func discardNewRowSavesNothing() {
@@ -99,14 +99,14 @@ struct TodoStoreTests {
     // MARK: - Selected-item actions
 
     @Test func moveSelectedToOtherLaneFollowsItem() {
-        let store = makeStore(now: [a, b], ltr: [c])
+        let store = makeStore(now: [a, b], next: [c])
         store.selectedNowID = a.id
         store.moveSelectedToOtherLane(from: .now, tabIndex: 0)
         #expect(store.items(in: .now, tabIndex: 0) == [b])
-        #expect(store.items(in: .ltr, tabIndex: 0) == [c, a])
+        #expect(store.items(in: .next, tabIndex: 0) == [c, a])
         #expect(store.selectedNowID == nil)
-        #expect(store.selectedLtrID == a.id)
-        #expect(store.focusedLane == .ltr)
+        #expect(store.selectedNextID == a.id)
+        #expect(store.focusedLane == .next)
     }
 
     @Test func deleteSelectedClearsSelectionAndEditing() {
@@ -135,7 +135,7 @@ struct TodoStoreTests {
         let store = makeStore(now: [a, b])
         store.startNewRow(in: .now, afterID: a.id)
         #expect(store.rows(in: .now, tabIndex: 0) == [.item(a), .newRow, .item(b)])
-        #expect(store.rows(in: .ltr, tabIndex: 0) == [])
+        #expect(store.rows(in: .next, tabIndex: 0) == [])
     }
 
     @Test func rowsPlaceNewRowAtBottomWithoutAnchor() {
@@ -150,7 +150,7 @@ struct TodoStoreTests {
     // MARK: - Shortcut actions
 
     @Test func newItemInsertsBelowSelectionOrAtBottomOfFocusedLane() {
-        let store = makeStore(now: [a, b], ltr: [c])
+        let store = makeStore(now: [a, b], next: [c])
         store.selectedNowID = a.id
         #expect(store.perform(.newItem))
         #expect(store.newRowLane == .now)
@@ -158,9 +158,9 @@ struct TodoStoreTests {
 
         store.discardNewRow()
         store.clearSelection()
-        store.focusedLane = .ltr
+        store.focusedLane = .next
         #expect(store.perform(.newItem))
-        #expect(store.rows(in: .ltr, tabIndex: 0) == [.item(c), .newRow])
+        #expect(store.rows(in: .next, tabIndex: 0) == [.item(c), .newRow])
     }
 
     @Test func newItemContinuesThenEndsEntry() {
@@ -187,7 +187,7 @@ struct TodoStoreTests {
     @Test func switchLaneFocusToggles() {
         let store = makeStore()
         #expect(store.perform(.switchLaneFocus))
-        #expect(store.focusedLane == .ltr)
+        #expect(store.focusedLane == .next)
         #expect(store.perform(.switchLaneFocus))
         #expect(store.focusedLane == .now)
     }
@@ -208,12 +208,12 @@ struct TodoStoreTests {
     }
 
     @Test func itemActionsUseFocusedLaneSelection() {
-        let store = makeStore(now: [a, b], ltr: [c])
+        let store = makeStore(now: [a, b], next: [c])
         store.selectedNowID = a.id
-        store.focusedLane = .ltr
-        store.selectedLtrID = c.id
+        store.focusedLane = .next
+        store.selectedNextID = c.id
         #expect(store.perform(.toggleComplete))
-        #expect(store.items(in: .ltr, tabIndex: 0).first?.isDone == true)
+        #expect(store.items(in: .next, tabIndex: 0).first?.isDone == true)
         #expect(store.items(in: .now, tabIndex: 0).first?.isDone == false)
 
         store.focusedLane = .now
@@ -231,16 +231,10 @@ struct TodoStoreTests {
         store.addTab()
         store.cancelRenameTab()
         #expect(store.activeTabIndex == 1)
-        store.focusedLane = .ltr
+        store.focusedLane = .next
         #expect(store.perform(.switchTab1))
         #expect(store.activeTabIndex == 0)
         #expect(store.focusedLane == .now)
-        #expect(store.perform(.nextTab))
-        #expect(store.activeTabIndex == 1)
-        #expect(store.perform(.nextTab))
-        #expect(store.activeTabIndex == 0)
-        #expect(store.perform(.previousTab))
-        #expect(store.activeTabIndex == 1)
     }
 
     @Test func panelLevelActionsAreNotPerformedByStore() {
@@ -287,6 +281,100 @@ struct TodoStoreTests {
         for action in [ShortcutAction.moveSelectionUp, .moveSelectionDown, .switchLaneFocus, .newItem, .closePanel] {
             #expect(TodoStore.shortcutFires(action, hasCommandModifier: false, isEditingText: true))
         }
+        // Reorder (⌥↑/⌥↓ or a ⌘ rebinding) leaves the keys to the text field while typing.
+        #expect(!TodoStore.shortcutFires(.reorderDown, hasCommandModifier: true, isEditingText: true))
+        #expect(TodoStore.shortcutFires(.reorderDown, hasCommandModifier: true, isEditingText: false))
+    }
+
+    // MARK: - Clicking elsewhere / focus loss
+
+    @Test func newRowFocusLossSavesTextOrDiscardsEmpty() {
+        let store = makeStore(now: [a])
+        store.startNewRow(in: .now, afterID: a.id)
+        store.newRowText = "  typed  "
+        store.finishNewRow(session: store.newRowSessionID, tabIndex: 0)
+        #expect(store.items(in: .now, tabIndex: 0).map(\.text) == ["a", "typed"])
+        #expect(store.newRowLane == nil)
+
+        store.startNewRow(in: .now, afterID: nil)
+        store.finishNewRow(session: store.newRowSessionID, tabIndex: 0)
+        #expect(store.items(in: .now, tabIndex: 0).count == 2)
+        #expect(store.newRowLane == nil)
+    }
+
+    @Test func staleNewRowViewCannotFinishItsReplacement() {
+        let store = makeStore()
+        store.startNewRow(in: .now, afterID: nil)
+        let oldSession = store.newRowSessionID
+        store.startNewRowFromClick(in: .next, tabIndex: 0)
+        store.finishNewRow(session: oldSession, tabIndex: 0)
+        #expect(store.newRowLane == .next)
+    }
+
+    @Test func clickingAddInOtherLaneSavesOpenRowAndOpensThere() {
+        let store = makeStore()
+        store.startNewRow(in: .now, afterID: nil)
+        store.newRowText = "a"
+        store.startNewRowFromClick(in: .next, tabIndex: 0)
+        #expect(store.items(in: .now, tabIndex: 0).map(\.text) == ["a"])
+        #expect(store.newRowLane == .next)
+        #expect(store.focusedLane == .next)
+        #expect(store.newRowText == "")
+    }
+
+    // MARK: - Tab rename routing / new tab
+
+    @Test func returnAndEscGoToRenameFieldFirst() {
+        let store = makeStore()
+        store.addTab()
+        #expect(store.renamingTabID != nil)
+        // Return passes through to the rename field, whose onSubmit commits.
+        #expect(!store.perform(.newItem))
+        // Esc ends the rename instead of closing the panel...
+        #expect(store.cancelCurrentEntry())
+        #expect(store.renamingTabID == nil)
+        // ...and only with nothing left being edited does it close.
+        #expect(!store.cancelCurrentEntry())
+    }
+
+    @Test func newTabFlowKeepsUntitledUnlessNamed() {
+        let store = makeStore()
+        store.addTab()
+        #expect(store.data.tabs[1].name == "Untitled")
+        #expect(store.renamingTabID == store.data.tabs[1].id)
+        // The field must be created already showing the name, so select-all covers it.
+        #expect(store.renameText == "Untitled")
+        store.renameTab(id: store.data.tabs[1].id, newName: "   ")
+        #expect(store.data.tabs[1].name == "Untitled")
+        #expect(store.renamingTabID == nil)
+
+        store.addTab()
+        store.renameTab(id: store.data.tabs[2].id, newName: " Work ")
+        #expect(store.data.tabs[2].name == "Work")
+
+        store.addTab()
+        store.resetForPanelClose()
+        #expect(store.data.tabs[3].name == "Untitled")
+        #expect(store.renamingTabID == nil)
+    }
+
+    @Test func contextMenuRenameStartsWithCurrentName() {
+        let store = makeStore()
+        store.addTab()
+        store.renameTab(id: store.data.tabs[1].id, newName: "Work")
+        store.startRenamingTab(id: store.data.tabs[1].id)
+        #expect(store.renameText == "Work")
+        #expect(store.renamingTabID == store.data.tabs[1].id)
+    }
+
+    @Test func startingNewRowEndsLingeringRename() {
+        let store = makeStore()
+        store.addTab()
+        store.startNewRowFromClick(in: .now, tabIndex: 1)
+        #expect(store.renamingTabID == nil)
+        store.newRowText = "a"
+        #expect(store.perform(.newItem))
+        #expect(store.items(in: .now, tabIndex: 1).map(\.text) == ["a"])
     }
 
     @Test func mutationsPersist() {
@@ -294,5 +382,61 @@ struct TodoStoreTests {
         let store = TodoStore(data: AppData(tabs: [TodoTab(name: "Main", nowItems: [a])]), save: { _ in saves += 1 })
         store.toggleComplete(itemID: a.id, lane: .now, tabIndex: 0)
         #expect(saves == 1)
+    }
+}
+
+struct ShortcutMatchingTests {
+    /// A fresh store backed by a throwaway defaults suite, so tests never touch real bindings.
+    func makeStore() -> (ShortcutStore, UserDefaults) {
+        let defaults = UserDefaults(suiteName: "todoBarTests.\(UUID().uuidString)")!
+        return (ShortcutStore(defaults: defaults), defaults)
+    }
+
+    /// Arrow keys arrive with .numericPad and .function set, as real keyboard events do.
+    func arrowEvent(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> NSEvent {
+        NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: modifiers.union([.numericPad, .function]),
+            timestamp: 0, windowNumber: 0, context: nil, characters: "", charactersIgnoringModifiers: "",
+            isARepeat: false, keyCode: keyCode
+        )!
+    }
+
+    @Test func defaultArrowBindingsMatchRealArrowEvents() {
+        let (store, _) = makeStore()
+        #expect(store.action(matching: arrowEvent(keyCode: 125, modifiers: [.option])) == .reorderDown)
+        #expect(store.action(matching: arrowEvent(keyCode: 126, modifiers: [.option])) == .reorderUp)
+        #expect(store.action(matching: arrowEvent(keyCode: 125, modifiers: [])) == .moveSelectionDown)
+        #expect(store.action(matching: arrowEvent(keyCode: 126, modifiers: [.command])) == nil)
+    }
+
+    @Test func recordedArrowComboMatchesWithoutExtraFlags() {
+        let recorded = KeyCombo(keyCode: 125, modifierFlags: [.command, .numericPad, .function], displaySymbol: "↓")
+        #expect(recorded.matches(KeyCombo(keyCode: 125, modifierFlags: [.command], displaySymbol: "↓")))
+        #expect(!recorded.matches(KeyCombo(keyCode: 125, modifierFlags: [.option], displaySymbol: "↓")))
+    }
+
+    @Test func reboundToCommandArrowMatches() {
+        let (store, _) = makeStore()
+        store.setCombo(KeyCombo(keyCode: 125, modifierFlags: [.command, .numericPad, .function], displaySymbol: "↓"), for: .reorderDown)
+        #expect(store.action(matching: arrowEvent(keyCode: 125, modifiers: [.command])) == .reorderDown)
+        #expect(store.action(matching: arrowEvent(keyCode: 125, modifiers: [.option])) == nil)
+    }
+
+    @Test func onlyCustomizedActionsArePersisted() {
+        let (store, defaults) = makeStore()
+        let custom = KeyCombo(keyCode: 14, modifierFlags: [.command], displaySymbol: "E")
+        store.setCombo(custom, for: .edit)
+        store.setCombo(nil, for: .delete)
+        store.setCombo(ShortcutAction.toggleComplete.defaultCombo, for: .toggleComplete)
+
+        let reloaded = ShortcutStore(defaults: defaults)
+        #expect(reloaded.combo(for: .edit) == custom)
+        #expect(reloaded.combo(for: .delete) == nil)
+        // Untouched actions aren't saved, so they follow whatever defaultCombo currently is.
+        #expect(reloaded.combo(for: .reorderDown) == ShortcutAction.reorderDown.defaultCombo)
+        #expect(reloaded.combo(for: .toggleComplete) == ShortcutAction.toggleComplete.defaultCombo)
+
+        reloaded.restoreDefaults()
+        #expect(ShortcutStore(defaults: defaults).combo(for: .delete) == ShortcutAction.delete.defaultCombo)
     }
 }

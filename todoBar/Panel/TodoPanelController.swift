@@ -1,4 +1,5 @@
 import AppKit
+import os
 import SwiftUI
 
 extension Notification.Name {
@@ -21,6 +22,7 @@ final class TodoPanelController: NSObject {
     private let shortcutStore: ShortcutStore
     private lazy var panel: KeyablePanel = makePanel()
     private var outsideClickMonitor: Any?
+    private var keyMonitor: Any?
     private weak var statusButton: NSStatusBarButton?
 
     init(store: TodoStore, shortcutStore: ShortcutStore) {
@@ -39,9 +41,8 @@ final class TodoPanelController: NSObject {
 
     func close() {
         removeOutsideClickMonitor()
-        store.clearSelection()
-        store.editingItemID = nil
-        store.discardNewRow()
+        removeKeyMonitor()
+        store.resetForPanelClose()
         panel.orderOut(nil)
     }
 
@@ -53,6 +54,7 @@ final class TodoPanelController: NSObject {
         panel.makeKeyAndOrderFront(nil)
         NotificationCenter.default.post(name: .todoPanelDidOpen, object: nil)
         installOutsideClickMonitor()
+        installKeyMonitor()
     }
 
     private func positionPanel(relativeTo button: NSStatusBarButton) {
@@ -65,7 +67,7 @@ final class TodoPanelController: NSObject {
     }
 
     private func makePanel() -> KeyablePanel {
-        let rootView = TodoPanelView(store: store, shortcutStore: shortcutStore) { [weak self] in self?.close() }
+        let rootView = TodoPanelView(store: store)
         let hosting = NSHostingController(rootView: rootView)
         let panel = KeyablePanel(contentViewController: hosting)
 
@@ -108,5 +110,58 @@ final class TodoPanelController: NSObject {
         guard let button = statusButton, let buttonWindow = button.window else { return false }
         let buttonFrameOnScreen = buttonWindow.convertToScreen(button.frame)
         return buttonFrameOnScreen.contains(NSEvent.mouseLocation)
+    }
+
+    // MARK: - Keyboard
+
+    /// Panel shortcuts are handled here, during AppKit event dispatch, rather than in SwiftUI's
+    /// .onKeyPress — that runs inside a view update, so every store change it made warned
+    /// "Publishing changes from within view updates". Runs before the List / text field sees
+    /// the key; returning nil swallows it so the List doesn't also act on it.
+    private func installKeyMonitor() {
+        removeKeyMonitor()
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, event.window === self.panel else { return event }
+            return self.handleKeyDown(event) ? nil : event
+        }
+    }
+
+    private func removeKeyMonitor() {
+        if let monitor = keyMonitor {
+            NSEvent.removeMonitor(monitor)
+            keyMonitor = nil
+        }
+    }
+
+    /// Returns true when the key was handled and must not reach the List / text field.
+    private func handleKeyDown(_ event: NSEvent) -> Bool {
+        guard let action = shortcutStore.action(matching: event) else { return false }
+        let textView = panel.firstResponder as? NSTextView
+        Logger.input.debug("[key] action=\(String(describing: action), privacy: .public) inTextField=\(textView != nil, privacy: .public) \(self.store.debugSnapshot(), privacy: .public)")
+
+        // Never act mid-IME-composition (e.g. Korean) — the key belongs to the input method.
+        if textView?.hasMarkedText() == true { return false }
+        let hasCommandModifier = !event.modifierFlags.intersection([.command, .control, .option]).isEmpty
+        guard TodoStore.shortcutFires(action, hasCommandModifier: hasCommandModifier, isEditingText: textView != nil) else {
+            return false
+        }
+
+        switch action {
+        case .closePanel:
+            if !store.cancelCurrentEntry() { close() }
+            return true
+        case .copyMarkdown:
+            copyCurrentTabAsMarkdown()
+            return true
+        default:
+            return store.perform(action)
+        }
+    }
+
+    private func copyCurrentTabAsMarkdown() {
+        guard store.data.tabs.indices.contains(store.activeTabIndex) else { return }
+        let markdown = MarkdownExporter.markdown(for: store.data.tabs[store.activeTabIndex])
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(markdown, forType: .string)
     }
 }

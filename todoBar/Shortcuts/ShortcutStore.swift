@@ -2,21 +2,24 @@ import AppKit
 import Combine
 
 final class ShortcutStore: ObservableObject {
-    @Published private(set) var bindings: [ShortcutAction: KeyCombo]
+    @Published private(set) var bindings: [ShortcutAction: KeyCombo] = [:]
+
+    /// Only what the user changed (nil = deliberately unbound). Every other action follows its
+    /// current defaultCombo, so a changed default reaches users who never customized that action.
+    private var overrides: [ShortcutAction: KeyCombo?] = [:]
+    private let defaults: UserDefaults
 
     private static let defaultsKey = "shortcutBindings"
 
-    init() {
-        if let data = UserDefaults.standard.data(forKey: Self.defaultsKey),
-           let decoded = try? JSONDecoder().decode([ShortcutAction: KeyCombo].self, from: data) {
-            bindings = decoded
-        } else {
-            bindings = Self.defaultBindings()
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        if let data = defaults.data(forKey: Self.defaultsKey),
+           let decoded = try? JSONDecoder().decode([String: KeyCombo?].self, from: data) {
+            for (key, combo) in decoded {
+                if let action = ShortcutAction(rawValue: key) { overrides[action] = combo }
+            }
         }
-    }
-
-    static func defaultBindings() -> [ShortcutAction: KeyCombo] {
-        Dictionary(uniqueKeysWithValues: ShortcutAction.allCases.map { ($0, $0.defaultCombo) })
+        applyOverrides()
     }
 
     func combo(for action: ShortcutAction) -> KeyCombo? {
@@ -24,8 +27,7 @@ final class ShortcutStore: ObservableObject {
     }
 
     func action(matching event: NSEvent) -> ShortcutAction? {
-        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        let combo = KeyCombo(keyCode: event.keyCode, modifierFlags: modifiers, displaySymbol: "")
+        let combo = KeyCombo(keyCode: event.keyCode, modifierFlags: event.modifierFlags, displaySymbol: "")
         return bindings.first(where: { $0.value.matches(combo) })?.key
     }
 
@@ -34,21 +36,30 @@ final class ShortcutStore: ObservableObject {
     }
 
     func setCombo(_ combo: KeyCombo?, for action: ShortcutAction) {
-        if let combo {
-            bindings[action] = combo
+        if let combo, combo.matches(action.defaultCombo) {
+            overrides.removeValue(forKey: action)
         } else {
-            bindings.removeValue(forKey: action)
+            overrides[action] = .some(combo)
         }
+        applyOverrides()
         persist()
     }
 
     func restoreDefaults() {
-        bindings = Self.defaultBindings()
+        overrides = [:]
+        applyOverrides()
         persist()
     }
 
+    private func applyOverrides() {
+        var result = Dictionary(uniqueKeysWithValues: ShortcutAction.allCases.map { ($0, $0.defaultCombo) })
+        for (action, combo) in overrides { result[action] = combo }
+        bindings = result
+    }
+
     private func persist() {
-        guard let data = try? JSONEncoder().encode(bindings) else { return }
-        UserDefaults.standard.set(data, forKey: Self.defaultsKey)
+        let byName = Dictionary(uniqueKeysWithValues: overrides.map { ($0.key.rawValue, $0.value) })
+        guard let data = try? JSONEncoder().encode(byName) else { return }
+        defaults.set(data, forKey: Self.defaultsKey)
     }
 }

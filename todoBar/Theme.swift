@@ -5,8 +5,8 @@ enum Theme {
         switch (lane, colorScheme) {
         case (.now, .dark): return nowDark
         case (.now, _): return nowLight
-        case (.ltr, .dark): return ltrDark
-        case (.ltr, _): return ltrLight
+        case (.next, .dark): return nextDark
+        case (.next, _): return nextLight
         }
     }
 
@@ -16,8 +16,8 @@ enum Theme {
 
     private static let nowLight = hex(0xA8, 0x65, 0x00)
     private static let nowDark = hex(0xE8, 0xA3, 0x3D)
-    private static let ltrLight = hex(0x6B, 0x6F, 0xA8)
-    private static let ltrDark = hex(0x9E, 0xA2, 0xD9)
+    private static let nextLight = hex(0x6B, 0x6F, 0xA8)
+    private static let nextDark = hex(0x9E, 0xA2, 0xD9)
 
     // Panel
     static let panelWidth: CGFloat = 320

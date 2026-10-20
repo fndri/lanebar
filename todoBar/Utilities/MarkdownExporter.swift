@@ -5,8 +5,8 @@ enum MarkdownExporter {
         var lines: [String] = ["## Now"]
         lines.append(contentsOf: tab.nowItems.map { checklistLine(for: $0) })
         lines.append("")
-        lines.append("## Ltr")
-        lines.append(contentsOf: tab.ltrItems.map { checklistLine(for: $0) })
+        lines.append("## Next")
+        lines.append(contentsOf: tab.nextItems.map { checklistLine(for: $0) })
         return lines.joined(separator: "\n")
     }
 

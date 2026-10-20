@@ -2,6 +2,7 @@ import SwiftUI
 
 struct NewRowView: View {
     @ObservedObject var store: TodoStore
+    let session: UUID
     @FocusState private var isFocused: Bool
 
     var body: some View {
@@ -15,7 +16,7 @@ struct NewRowView: View {
             .onAppear { isFocused = true }
             .onChange(of: isFocused) { _, focused in
                 if !focused {
-                    store.discardNewRow()
+                    store.finishNewRow(session: session, tabIndex: store.activeTabIndex)
                 }
             }
     }

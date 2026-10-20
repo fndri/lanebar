@@ -24,6 +24,10 @@ The only external dependency is KeyboardShortcuts. Do not add any other packages
   `TodoStore(data:save:)` with a no-op save so tests never touch the real data.json).
   Run `xcodebuild test -scheme todoBar` after logic changes and fix failures
   yourself before handing back.
+- Before reporting test results, make sure the test binary was actually rebuilt
+  (use a clean build, or check the build log for the todoBarTests link step) —
+  incremental builds have skipped relinking it, silently running stale tests.
+  If unsure, say so.
 - One kind of change at a time: don't mix visual changes with behavior changes
   in the same step.
 

@@ -42,14 +42,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func showMenu(for button: NSStatusBarButton, event: NSEvent) {
         let menu = NSMenu()
 
+        let clearCompletedItem = NSMenuItem(title: "Clear completed", action: #selector(clearCompleted), keyEquivalent: "")
+        clearCompletedItem.target = self
+        clearCompletedItem.isEnabled = store.hasCompletedItems(tabIndex: store.activeTabIndex)
+        menu.addItem(clearCompletedItem)
+
+        let versionItem = NSMenuItem(title: "todoBar v\(Self.appVersion)", action: nil, keyEquivalent: "")
+        versionItem.isEnabled = false
+        menu.addItem(versionItem)
+
+        menu.addItem(.separator())
+
         let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: "")
         settingsItem.target = self
         menu.addItem(settingsItem)
-
-        let launchAtLoginItem = NSMenuItem(title: "Launch at Login", action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
-        launchAtLoginItem.target = self
-        launchAtLoginItem.state = LaunchAtLogin.isEnabled ? .on : .off
-        menu.addItem(launchAtLoginItem)
 
         menu.addItem(.separator())
 
@@ -60,15 +66,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSMenu.popUpContextMenu(menu, with: event, for: button)
     }
 
+    private static var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
+    }
+
+    @objc private func clearCompleted() {
+        store.clearCompleted(tabIndex: store.activeTabIndex)
+    }
+
     @objc private func openSettings() {
         panelController.close()
         NSApp.activate(ignoringOtherApps: true)
         settingsWindowController.showWindow(nil)
         settingsWindowController.window?.makeKeyAndOrderFront(nil)
-    }
-
-    @objc private func toggleLaunchAtLogin() {
-        LaunchAtLogin.toggle()
     }
 
     @objc private func quit() {

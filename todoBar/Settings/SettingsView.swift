@@ -4,6 +4,7 @@ import KeyboardShortcuts
 struct SettingsView: View {
     @ObservedObject var shortcutStore: ShortcutStore
     @StateObject private var recorder: ShortcutRecorder
+    @State private var launchAtLoginEnabled = LaunchAtLogin.isEnabled
 
     init(shortcutStore: ShortcutStore) {
         self.shortcutStore = shortcutStore
@@ -13,6 +14,13 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
+                groupSection(title: "General") {
+                    Toggle("Launch at Login", isOn: $launchAtLoginEnabled)
+                        .onChange(of: launchAtLoginEnabled) { newValue in
+                            LaunchAtLogin.setEnabled(newValue)
+                        }
+                }
+
                 Text("Shortcuts")
                     .font(.title2.bold())
 

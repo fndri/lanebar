@@ -112,6 +112,31 @@ final class TodoStore: ObservableObject {
         persist()
     }
 
+    func hasCompletedItems(tabIndex: Int) -> Bool {
+        guard data.tabs.indices.contains(tabIndex) else { return false }
+        return data.tabs[tabIndex].nowItems.contains { $0.isDone } || data.tabs[tabIndex].ltrItems.contains { $0.isDone }
+    }
+
+    func clearCompleted(tabIndex: Int) {
+        guard data.tabs.indices.contains(tabIndex) else { return }
+        data.tabs[tabIndex].nowItems.removeAll { $0.isDone }
+        data.tabs[tabIndex].ltrItems.removeAll { $0.isDone }
+
+        if let id = selectedNowID, !data.tabs[tabIndex].nowItems.contains(where: { $0.id == id }) {
+            selectedNowID = nil
+        }
+        if let id = selectedLtrID, !data.tabs[tabIndex].ltrItems.contains(where: { $0.id == id }) {
+            selectedLtrID = nil
+        }
+        if let id = editingItemID,
+           !data.tabs[tabIndex].nowItems.contains(where: { $0.id == id }),
+           !data.tabs[tabIndex].ltrItems.contains(where: { $0.id == id }) {
+            editingItemID = nil
+        }
+
+        persist()
+    }
+
     func updateItemText(itemID: UUID, newText: String, lane: Lane, tabIndex: Int) {
         let trimmed = newText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, data.tabs.indices.contains(tabIndex) else { return }

@@ -6,15 +6,15 @@ enum LaunchAtLogin {
         SMAppService.mainApp.status == .enabled
     }
 
-    static func toggle() {
+    static func setEnabled(_ enabled: Bool) {
         do {
-            if isEnabled {
-                try SMAppService.mainApp.unregister()
-            } else {
+            if enabled {
                 try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
             }
         } catch {
-            NSLog("todoBar: failed to toggle Launch at Login: \(error)")
+            NSLog("todoBar: failed to set Launch at Login: \(error)")
         }
     }
 }

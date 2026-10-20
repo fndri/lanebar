@@ -7,8 +7,18 @@ Lightweight and simple is the top priority.
 ## Menu bar behavior
 - No Dock icon (LSUIElement, already set).
 - Left click: toggle the main todo panel only. Nothing else.
-- Right click: an NSMenu with "Settings…", "Launch at Login" (checkmark toggle,
-  via SMAppService), a separator, and "Quit".
+- Right click: an NSMenu with, in order:
+  - "Clear completed" — removes all completed items from both lanes of the
+    current tab, no confirmation. Disabled when the current tab has no
+    completed items.
+  - "todoBar v<version>" — disabled/grey, version read from
+    CFBundleShortVersionString.
+  - a separator
+  - "Settings…"
+  - a separator
+  - "Quit"
+  No "Launch at Login" here (it lives in Settings instead), and no
+  "Reset list" or "Check for updates" items.
 - Implement the todo panel with NSStatusItem + NSPanel (do NOT use MenuBarExtra).
   It must appear over full-screen apps: collectionBehavior should include
   .canJoinAllSpaces and .fullScreenAuxiliary.
@@ -53,13 +63,15 @@ Lightweight and simple is the top priority.
 - Close panel: Esc
 
 ## Settings window (Right click → Settings…, a separate regular window)
+- A "General" section above the Shortcuts list, with a "Launch at Login"
+  checkbox (via SMAppService).
 - A "Shortcuts" section with a recorder for every action above.
   Use KeyboardShortcuts.Recorder for the global shortcut.
   For in-app shortcuts, build a custom recorder, store bindings in UserDefaults,
   and handle them with an NSEvent local monitor.
   Warn on duplicate bindings, and include a "Restore Defaults" button.
 - Do not add any other settings.
-- Layout: one "Shortcuts" list, action name on
+- Layout: General section first, then one "Shortcuts" list, action name on
   the left and its recorder on the right, grouped into:
   - Global: toggle panel
   - Items: add, move selection up/down, switch lane focus, move to other

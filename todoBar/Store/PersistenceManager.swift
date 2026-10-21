@@ -2,9 +2,17 @@ import Foundation
 import os
 
 enum PersistenceManager {
+    // From the build configuration, not the bundle id, so a Debug build can't reach the real
+    // data even before its per-configuration bundle id is set.
+    #if DEBUG
+    private static let folderName = "todoBar Dev"
+    #else
+    private static let folderName = "todoBar"
+    #endif
+
     private static let directoryURL: URL = {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return appSupport.appendingPathComponent("todoBar", isDirectory: true)
+        return appSupport.appendingPathComponent(folderName, isDirectory: true)
     }()
 
     private static let fileURL: URL = directoryURL.appendingPathComponent("data.json")

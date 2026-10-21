@@ -16,7 +16,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem.button {
+            #if DEBUG
+            let image = NSImage(systemSymbolName: "ladybug", accessibilityDescription: "todoBar Dev")
+            #else
             let image = NSImage(systemSymbolName: "checklist", accessibilityDescription: "todoBar")
+            #endif
             image?.isTemplate = true
             button.image = image
             button.target = self

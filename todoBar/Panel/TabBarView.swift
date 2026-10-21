@@ -1,5 +1,4 @@
 import SwiftUI
-import os
 
 struct TabBarView: View {
     @ObservedObject var store: TodoStore
@@ -15,10 +14,7 @@ struct TabBarView: View {
             }
 
             if store.data.tabs.count < TodoStore.maxTabCount {
-                Button(action: {
-                    Logger.input.debug("[click] addTab")
-                    store.addTab()
-                }) {
+                Button(action: store.addTab) {
                     Image(systemName: "plus")
                         .foregroundStyle(.secondary)
                 }
@@ -85,7 +81,6 @@ struct TabBarView: View {
                 .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    Logger.input.debug("[click] tab select tab=\(tab.name, privacy: .public)")
                     if let idx = store.data.tabs.firstIndex(where: { $0.id == tab.id }) {
                         store.setActiveTab(index: idx)
                     }

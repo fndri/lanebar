@@ -1,5 +1,4 @@
 import AppKit
-import os
 import SwiftUI
 
 extension Notification.Name {
@@ -156,7 +155,6 @@ final class TodoPanelController: NSObject {
     private func handleKeyDown(_ event: NSEvent) -> Bool {
         guard let action = shortcutStore.action(matching: event) else { return false }
         let textView = panel.firstResponder as? NSTextView
-        Logger.input.debug("[key] action=\(String(describing: action), privacy: .public) inTextField=\(textView != nil, privacy: .public) \(self.store.debugSnapshot(), privacy: .public)")
 
         // Never act mid-IME-composition (e.g. Korean) — the key belongs to the input method.
         if textView?.hasMarkedText() == true { return false }

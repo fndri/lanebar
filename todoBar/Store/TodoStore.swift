@@ -35,14 +35,6 @@ final class TodoStore: ObservableObject {
         self.save = save
     }
 
-    // Temporary diagnostic helper; remove once the click/keyboard bugs are confirmed fixed.
-    func debugSnapshot() -> String {
-        func short(_ id: UUID?) -> String { id.map { String($0.uuidString.prefix(8)) } ?? "nil" }
-        return "focusedLane=\(focusedLane) selectedNow=\(short(selectedNowID)) selectedNext=\(short(selectedNextID)) " +
-            "editing=\(short(editingItemID)) renaming=\(short(renamingTabID)) " +
-            "newRowLane=\(newRowLane.map { "\($0)" } ?? "nil") newRowAfter=\(short(newRowInsertAfterID))"
-    }
-
     var activeTabIndex: Int {
         data.tabs.indices.contains(data.activeTabIndex) ? data.activeTabIndex : 0
     }

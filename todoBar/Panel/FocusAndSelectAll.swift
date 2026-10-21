@@ -11,7 +11,7 @@ struct FocusAndSelectAll: NSViewRepresentable {
 
     private final class Anchor: NSView {
         private var done = false
-        private var keyObserver: NSObjectProtocol?
+        private var observingKey = false
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
@@ -30,24 +30,21 @@ struct FocusAndSelectAll: NSViewRepresentable {
             guard let field, !bounds.isEmpty else { return }
             guard window.isKeyWindow else {
                 // Not key yet (e.g. a context menu is still closing): retry once it is.
-                guard keyObserver == nil else { return }
-                keyObserver = NotificationCenter.default.addObserver(
-                    forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main
-                ) { [weak self] _ in self?.tryFocus() }
+                guard !observingKey else { return }
+                observingKey = true
+                // Selector-based, so it's removed automatically when this view goes away.
+                NotificationCenter.default.addObserver(
+                    self, selector: #selector(windowDidBecomeKey), name: NSWindow.didBecomeKeyNotification, object: window
+                )
                 return
             }
             done = true
-            removeKeyObserver()
+            NotificationCenter.default.removeObserver(self, name: NSWindow.didBecomeKeyNotification, object: nil)
             window.makeFirstResponder(field)
             field.currentEditor()?.selectAll(nil)
         }
 
-        private func removeKeyObserver() {
-            if let keyObserver { NotificationCenter.default.removeObserver(keyObserver) }
-            keyObserver = nil
-        }
-
-        deinit { removeKeyObserver() }
+        @objc private func windowDidBecomeKey() { tryFocus() }
 
         /// The editable text field this anchor sits behind (same frame, found by overlap).
         private static func textField(in view: NSView, covering rect: NSRect) -> NSTextField? {

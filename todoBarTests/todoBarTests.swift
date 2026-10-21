@@ -446,6 +446,7 @@ struct TodoStoreTests {
     }
 }
 
+@MainActor
 struct ShortcutMatchingTests {
     /// A fresh store backed by a throwaway defaults suite, so tests never touch real bindings.
     func makeStore() -> (ShortcutStore, UserDefaults) {

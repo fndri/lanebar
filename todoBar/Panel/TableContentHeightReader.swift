@@ -17,7 +17,6 @@ struct TableContentHeightReader: NSViewRepresentable {
     final class Reader: NSView {
         var onChange: ((CGFloat) -> Void)?
         private weak var table: NSTableView?
-        private var frameObserver: NSObjectProtocol?
         private var lastHeight: CGFloat?
         private var measureScheduled = false
 
@@ -58,24 +57,20 @@ struct TableContentHeightReader: NSViewRepresentable {
             let center = NSPoint(x: convert(bounds, to: nil).midX, y: convert(bounds, to: nil).midY)
             guard let found = Self.table(in: root, containing: center) else { return nil }
             table = found
-            // The table can be rebuilt (weak ref goes nil) and re-found; don't stack observers.
-            removeFrameObserver()
-            frameObserver = NotificationCenter.default.addObserver(
-                forName: NSView.frameDidChangeNotification, object: nil, queue: .main
-            ) { [weak self] note in
-                guard let self, let table = self.table, let view = note.object as? NSView,
-                      view === table || view.isDescendant(of: table) else { return }
-                self.scheduleMeasure()
-            }
+            // Selector-based, so it's removed automatically when this view goes away. The table can be
+            // rebuilt (weak ref goes nil) and re-found; removing first keeps observers from stacking.
+            NotificationCenter.default.removeObserver(self, name: NSView.frameDidChangeNotification, object: nil)
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(viewFrameDidChange(_:)), name: NSView.frameDidChangeNotification, object: nil
+            )
             return found
         }
 
-        private func removeFrameObserver() {
-            if let frameObserver { NotificationCenter.default.removeObserver(frameObserver) }
-            frameObserver = nil
+        @objc private func viewFrameDidChange(_ note: Notification) {
+            guard let table, let view = note.object as? NSView,
+                  view === table || view.isDescendant(of: table) else { return }
+            scheduleMeasure()
         }
-
-        deinit { removeFrameObserver() }
 
         private static func table(in view: NSView, containing point: NSPoint) -> NSTableView? {
             if let table = view as? NSTableView, let scrollView = table.enclosingScrollView,

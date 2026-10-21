@@ -521,6 +521,28 @@ struct ShortcutMatchingTests {
         #expect(store.combo(for: .edit) == ShortcutAction.edit.defaultCombo)
     }
 
+    @Test func savedOverridesThatCollideFallBackToDefaults() throws {
+        let defaults = UserDefaults(suiteName: "todoBarTests.\(UUID().uuidString)")!
+        let e = ShortcutAction.edit.defaultCombo
+        let free = KeyCombo(keyCode: 2, modifierFlags: [.command], displaySymbol: "D")
+        // Saved back when Edit was customizable and rebound away from E: Delete took E.
+        // Toggle Complete took Delete's default ⌘⌫, which collides once Delete falls back to it.
+        let saved: [String: KeyCombo?] = [
+            "edit": free, "delete": e, "toggleComplete": ShortcutAction.delete.defaultCombo, "newTab": free
+        ]
+        defaults.set(try JSONEncoder().encode(saved), forKey: "shortcutBindings")
+
+        let store = ShortcutStore(defaults: defaults)
+        #expect(store.combo(for: .edit) == e)
+        #expect(store.combo(for: .delete) == ShortcutAction.delete.defaultCombo)
+        #expect(store.combo(for: .toggleComplete) == ShortcutAction.toggleComplete.defaultCombo)
+        // No longer clashes with Edit (which is back on E), so it's kept.
+        #expect(store.combo(for: .newTab) == free)
+
+        let onDisk = try JSONDecoder().decode([String: KeyCombo?].self, from: defaults.data(forKey: "shortcutBindings")!)
+        #expect(Array(onDisk.keys) == ["newTab"])
+    }
+
     @Test func newTabDefaultsToCommandT() {
         let (store, _) = makeStore()
         let event = NSEvent.keyEvent(

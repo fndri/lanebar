@@ -13,15 +13,31 @@ final class ShortcutStore: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        var savedCount = 0
         if let data = defaults.data(forKey: Self.defaultsKey),
            let decoded = try? JSONDecoder().decode([String: KeyCombo?].self, from: data) {
+            savedCount = decoded.count
             for (key, combo) in decoded {
                 if let action = ShortcutAction(rawValue: key), action.isCustomizable { overrides[action] = combo }
             }
-            // Overrides for actions that are now fixed (or gone) are removed from disk too.
-            if overrides.count != decoded.count { persist() }
         }
-        applyOverrides()
+        dropCollidingOverrides()
+        // Overrides for actions that are now fixed, gone, or colliding are removed from disk too.
+        if overrides.count != savedCount { persist() }
+    }
+
+    /// A saved combo can collide with another binding once defaults change (e.g. an action became
+    /// fixed and went back to its default). Colliding overrides fall back to their defaults;
+    /// repeated because a restored default can itself collide with another override.
+    private func dropCollidingOverrides() {
+        while true {
+            applyOverrides()
+            let colliding = overrides.compactMap { action, combo in
+                combo.flatMap { conflictingAction(for: $0, excluding: action) } == nil ? nil : action
+            }
+            if colliding.isEmpty { return }
+            colliding.forEach { overrides.removeValue(forKey: $0) }
+        }
     }
 
     func combo(for action: ShortcutAction) -> KeyCombo? {

@@ -7,7 +7,7 @@ struct TodoRowView: View {
     @Binding var editingText: String
     let onToggle: () -> Void
     let onDelete: () -> Void
-    let onCommitEdit: (String) -> Void
+    let onCommitEdit: () -> Void
 
     @State private var isHovering = false
     @FocusState private var editorFocused: Bool
@@ -25,14 +25,14 @@ struct TodoRowView: View {
                     .font(.system(size: Theme.itemFontSize))
                     .focused($editorFocused)
                     .onSubmit {
-                        onCommitEdit(editingText)
+                        onCommitEdit()
                     }
                     .onAppear {
                         editorFocused = true
                     }
                     // Clicking elsewhere saves the edit; Esc / ↑↓ end editing first, so they still cancel.
                     .onChange(of: editorFocused) { _, focused in
-                        if !focused && isEditing { onCommitEdit(editingText) }
+                        if !focused && isEditing { onCommitEdit() }
                     }
             } else {
                 Text(item.text)

@@ -22,13 +22,6 @@ struct AppData: Codable {
         activeTabIndex = try container.decodeIfPresent(Int.self, forKey: .activeTabIndex) ?? 0
     }
 
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(version, forKey: .version)
-        try container.encode(tabs, forKey: .tabs)
-        try container.encode(activeTabIndex, forKey: .activeTabIndex)
-    }
-
     static var defaultData: AppData {
         AppData(tabs: [TodoTab(name: "Main")])
     }

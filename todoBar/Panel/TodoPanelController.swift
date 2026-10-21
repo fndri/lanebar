@@ -50,7 +50,6 @@ final class TodoPanelController: NSObject {
 
     private func show(relativeTo button: NSStatusBarButton) {
         statusButton = button
-        store.clearSelection()
         fitHeightToContent()
         positionPanel(relativeTo: button)
         NSApp.activate(ignoringOtherApps: true)

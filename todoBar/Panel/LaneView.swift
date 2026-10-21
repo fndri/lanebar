@@ -118,10 +118,7 @@ struct LaneView: View {
                     onDelete: {
                         store.deleteItem(itemID: item.id, lane: lane, tabIndex: tabIndex)
                     },
-                    onCommitEdit: { newText in
-                        store.updateItemText(itemID: item.id, newText: newText, lane: lane, tabIndex: tabIndex)
-                        store.editingItemID = nil
-                    }
+                    onCommitEdit: { store.finishItemEdit(tabIndex: tabIndex) }
                 )
             case .newRow:
                 NewRowView(store: store, session: store.newRowSessionID)

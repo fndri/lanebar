@@ -192,6 +192,43 @@ struct TodoStoreTests {
         #expect(store.focusedLane == .now)
     }
 
+    // MARK: - One selection in the whole panel
+
+    @Test func tabClearsSelectionInLaneLeft() {
+        let store = makeStore(now: [a], next: [b])
+        store.selectFromList(a.id, in: .now)
+        #expect(store.perform(.switchLaneFocus))
+        #expect(store.selectedNowID == nil)
+        #expect(store.focusedLane == .next)
+    }
+
+    @Test func clickingItemInOtherLaneClearsLaneLeft() {
+        let store = makeStore(now: [a], next: [b])
+        store.selectFromList(a.id, in: .now)
+        store.selectFromList(b.id, in: .next)
+        #expect(store.selectedNowID == nil)
+        #expect(store.selectedNextID == b.id)
+        #expect(store.focusedLane == .next)
+    }
+
+    @Test func openingNewRowInOtherLaneClearsLaneLeft() {
+        let store = makeStore(now: [a], next: [b])
+        store.selectFromList(a.id, in: .now)
+        store.startNewRowFromClick(in: .next, tabIndex: 0)
+        #expect(store.selectedNowID == nil)
+        #expect(store.newRowLane == .next)
+        #expect(store.focusedLane == .next)
+    }
+
+    @Test func moveToOtherLaneLeavesOnlyTheMovedItemSelected() {
+        let store = makeStore(now: [a], next: [b])
+        store.selectFromList(a.id, in: .now)
+        #expect(store.perform(.moveToOtherLane))
+        #expect(store.selectedNowID == nil)
+        #expect(store.selectedNextID == a.id)
+        #expect(store.focusedLane == .next)
+    }
+
     @Test func switchLaneFocusSavesOrDiscardsNewRow() {
         let store = makeStore(now: [a])
         store.startNewRow(in: .now, afterID: nil)
@@ -233,6 +270,9 @@ struct TodoStoreTests {
         #expect(store.items(in: .now, tabIndex: 0).first?.isDone == false)
 
         store.focusedLane = .now
+        // Leaving Now cleared its selection; only one item is selected in the panel.
+        #expect(store.selectedNowID == nil)
+        store.selectedNowID = a.id
         #expect(store.perform(.reorderDown))
         #expect(store.items(in: .now, tabIndex: 0) == [b, a])
         #expect(store.perform(.edit))

@@ -66,11 +66,7 @@ struct LaneView: View {
                 // Runs after the update, so the panel's ideal size already includes the new height.
                 .onChange(of: contentHeight) { _, _ in onContentHeightChange() }
                 .focused(focus, equals: lane)
-                .onChange(of: listSelection) { _, id in
-                    guard id != store.selectedID(in: lane) else { return }
-                    store.setSelectedID(id, in: lane)
-                    if id != nil { store.focusedLane = lane }
-                }
+                .onChange(of: listSelection) { _, id in store.selectFromList(id, in: lane) }
                 .onChange(of: store.selectedID(in: lane), initial: true) { _, id in
                     listSelection = id
                     if let id { proxy.scrollTo(id) }

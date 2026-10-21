@@ -6,7 +6,10 @@ import Foundation
 final class TodoStore: ObservableObject {
     @Published private(set) var data: AppData
 
-    @Published var focusedLane: Lane = .now
+    /// Only one item is selected in the whole panel: the lane being left loses its selection.
+    @Published var focusedLane: Lane = .now {
+        didSet { if focusedLane != oldValue { setSelectedID(nil, in: oldValue) } }
+    }
     @Published var selectedNowID: UUID?
     @Published var selectedNextID: UUID?
     @Published var editingItemID: UUID?
@@ -61,6 +64,13 @@ final class TodoStore: ObservableObject {
         case .now: selectedNowID = id
         case .next: selectedNextID = id
         }
+    }
+
+    /// The lane's List changed its selection (a click on a row).
+    func selectFromList(_ id: UUID?, in lane: Lane) {
+        guard id != selectedID(in: lane) else { return }
+        setSelectedID(id, in: lane)
+        if id != nil { focusedLane = lane }
     }
 
     func clearSelection() {

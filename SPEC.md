@@ -100,6 +100,10 @@ Lightweight and simple is the top priority.
 - Completed item text: secondary color + strikethrough.
 - Selection: a subtle neutral rounded-rect fill (6pt radius), like a
   highlighted menu row. Never changes the text color.
+- Only one item is selected in the whole panel at a time. Whenever the
+  focused lane changes (Tab, clicking into the other lane, opening a new
+  row there, ⌘M following the moved item), the lane being left loses its
+  selection.
 - The delete ("×") button only shows on hover or while the row is selected.
 - Clicking anywhere on a row (not just the text) selects it; the checkbox and
   delete button keep their own separate click targets.

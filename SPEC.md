@@ -151,7 +151,8 @@ There is no always-visible input field. Instead:
 - Move selection up/down: ↑ / ↓
   (Decision: ↑/↓ while editing an item cancels the edit, discarding the
   change, and moves the selection. This is intentional.)
-- Switch lane focus (Now ↔ Next): Tab
+- Switch lane focus (Now ↔ Next): Tab. An open new row is ended first:
+  saved if it has text, discarded if empty.
 - Move selected item to the other lane*: ⌘M
 - Move selected item up/down within its lane*: ⌥↑ / ⌥↓ (never while a text
   field is being edited — there ⌥↑/⌥↓ keep moving the text cursor)

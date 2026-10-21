@@ -411,6 +411,8 @@ final class TodoStore: ObservableObject {
             editingItemID = nil
             moveSelection(in: lane, tabIndex: tabIndex, delta: action == .moveSelectionDown ? 1 : -1)
         case .switchLaneFocus:
+            // Leaving the lane ends its new row: saved if it has text, discarded if empty.
+            finishNewRow(tabIndex: tabIndex)
             focusedLane = lane == .now ? .next : .now
         case .moveToOtherLane:
             moveSelectedToOtherLane(from: lane, tabIndex: tabIndex)

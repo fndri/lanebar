@@ -192,6 +192,22 @@ struct TodoStoreTests {
         #expect(store.focusedLane == .now)
     }
 
+    @Test func switchLaneFocusSavesOrDiscardsNewRow() {
+        let store = makeStore(now: [a])
+        store.startNewRow(in: .now, afterID: nil)
+        #expect(store.perform(.switchLaneFocus))
+        #expect(store.newRowLane == nil)
+        #expect(store.items(in: .now, tabIndex: 0) == [a])
+        #expect(store.focusedLane == .next)
+
+        store.startNewRow(in: .next, afterID: nil)
+        store.newRowText = "x"
+        #expect(store.perform(.switchLaneFocus))
+        #expect(store.newRowLane == nil)
+        #expect(store.items(in: .next, tabIndex: 0).map(\.text) == ["x"])
+        #expect(store.focusedLane == .now)
+    }
+
     @Test func arrowsLeaveTextEntry() {
         let store = makeStore(now: [a, b])
         store.startNewRow(in: .now, afterID: nil)

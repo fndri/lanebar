@@ -5,11 +5,14 @@ final class SettingsWindowController: NSWindowController {
     convenience init(shortcutStore: ShortcutStore) {
         let tabs = NSTabViewController()
         tabs.tabStyle = .toolbar
+        // Otherwise the window takes the (empty) tab title and shows "Untitled".
+        tabs.canPropagateSelectedChildViewControllerTitle = false
         tabs.addTabViewItem(Self.tab("General", symbol: "gearshape", GeneralSettingsView()))
         tabs.addTabViewItem(Self.tab("Shortcuts", symbol: "keyboard", ShortcutsSettingsView(shortcutStore: shortcutStore)))
 
         let window = NSWindow(contentViewController: tabs)
         window.styleMask = [.titled, .closable]
+        window.title = "todoBar Settings"
         window.toolbarStyle = .preference
         window.isReleasedWhenClosed = false
         window.center()

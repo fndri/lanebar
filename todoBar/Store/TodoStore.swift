@@ -1,6 +1,8 @@
 import Combine
 import Foundation
 
+// Explicit, so it stays main-actor even if the target's default actor isolation changes.
+@MainActor
 final class TodoStore: ObservableObject {
     @Published private(set) var data: AppData
 

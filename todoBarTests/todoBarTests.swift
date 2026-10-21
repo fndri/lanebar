@@ -602,3 +602,59 @@ struct ShortcutConflictTests {
         #expect(!recorder.rejectsConflict(globalToggle, for: .globalToggle))
     }
 }
+
+@MainActor
+struct PersistenceTests {
+    /// A fresh temporary folder per test, so nothing touches the real data folder.
+    let directory = FileManager.default.temporaryDirectory
+        .appendingPathComponent("todoBarTests-\(UUID().uuidString)", isDirectory: true)
+    var dataFile: URL { directory.appendingPathComponent("data.json") }
+
+    func contents() throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
+    }
+
+    @Test func saveThenLoadRoundTrips() {
+        let item = TodoItem(text: "a", isDone: true)
+        let data = AppData(tabs: [TodoTab(name: "Main", nowItems: [item]), TodoTab(name: "Work", nextItems: [TodoItem(text: "b")])],
+                           activeTabIndex: 1)
+        PersistenceManager.save(data, to: directory)
+        let loaded = PersistenceManager.load(from: directory)
+        #expect(loaded.tabs == data.tabs)
+        #expect(loaded.activeTabIndex == 1)
+        #expect(loaded.version == data.version)
+    }
+
+    @Test func missingFileGivesDefaultDataAndSavesIt() throws {
+        let loaded = PersistenceManager.load(from: directory)
+        #expect(loaded.tabs.map(\.name) == ["Main"])
+        #expect(loaded.tabs[0].nowItems.isEmpty && loaded.tabs[0].nextItems.isEmpty)
+        #expect(try contents() == ["data.json"])
+    }
+
+    @Test func corruptFileIsQuarantinedAndStartsFresh() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data("not json".utf8).write(to: dataFile)
+
+        let loaded = PersistenceManager.load(from: directory)
+        #expect(loaded.tabs.map(\.name) == ["Main"])
+
+        let files = try contents()
+        #expect(files.count == 2)
+        #expect(files.contains("data.json"))
+        let quarantined = try #require(files.first { $0.hasPrefix("data.json.corrupt-") })
+        // The corrupt bytes are kept, not deleted.
+        #expect(try Data(contentsOf: directory.appendingPathComponent(quarantined)) == Data("not json".utf8))
+    }
+
+    @Test func outOfRangeActiveTabFallsBackToFirstTab() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let json = #"{"version": 1, "activeTabIndex": 7, "tabs": [{"id": "\#(UUID().uuidString)", "name": "Main", "nowItems": [], "nextItems": []}]}"#
+        try Data(json.utf8).write(to: dataFile)
+
+        let loaded = PersistenceManager.load(from: directory)
+        #expect(loaded.activeTabIndex == 7)
+        let store = TodoStore(data: loaded, save: { _ in })
+        #expect(store.activeTabIndex == 0)
+    }
+}

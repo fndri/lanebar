@@ -10,57 +10,61 @@ enum PersistenceManager {
     private static let folderName = "todoBar"
     #endif
 
-    private static let directoryURL: URL = {
+    /// Tests pass a temporary folder instead, so they never touch real data.
+    static let defaultDirectory: URL = {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return appSupport.appendingPathComponent(folderName, isDirectory: true)
     }()
 
-    private static let fileURL: URL = directoryURL.appendingPathComponent("data.json")
+    private static func fileURL(in directory: URL) -> URL {
+        directory.appendingPathComponent("data.json")
+    }
 
-    static func load() -> AppData {
-        ensureDirectoryExists()
+    static func load(from directory: URL = defaultDirectory) -> AppData {
+        ensureDirectoryExists(directory)
+        let file = fileURL(in: directory)
 
-        guard FileManager.default.fileExists(atPath: fileURL.path) else {
+        guard FileManager.default.fileExists(atPath: file.path) else {
             let fresh = AppData.defaultData
-            save(fresh)
+            save(fresh, to: directory)
             return fresh
         }
 
         do {
-            let raw = try Data(contentsOf: fileURL)
+            let raw = try Data(contentsOf: file)
             return try JSONDecoder().decode(AppData.self, from: raw)
         } catch {
             Logger.store.error("failed to decode data.json (\(error, privacy: .public)). Quarantining corrupt file and starting fresh.")
-            quarantineCorruptFile()
+            quarantineCorruptFile(in: directory)
             let fresh = AppData.defaultData
-            save(fresh)
+            save(fresh, to: directory)
             return fresh
         }
     }
 
-    static func save(_ data: AppData) {
-        ensureDirectoryExists()
+    static func save(_ data: AppData, to directory: URL = defaultDirectory) {
+        ensureDirectoryExists(directory)
         do {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             let encoded = try encoder.encode(data)
-            try encoded.write(to: fileURL, options: .atomic)
+            try encoded.write(to: fileURL(in: directory), options: .atomic)
         } catch {
             Logger.store.error("failed to save data.json: \(error, privacy: .public)")
         }
     }
 
-    private static func ensureDirectoryExists() {
-        if !FileManager.default.fileExists(atPath: directoryURL.path) {
-            try? FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+    private static func ensureDirectoryExists(_ directory: URL) {
+        if !FileManager.default.fileExists(atPath: directory.path) {
+            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         }
     }
 
-    private static func quarantineCorruptFile() {
+    private static func quarantineCorruptFile(in directory: URL) {
         let timestamp = Int(Date().timeIntervalSince1970)
-        let quarantineURL = directoryURL.appendingPathComponent("data.json.corrupt-\(timestamp)")
+        let quarantineURL = directory.appendingPathComponent("data.json.corrupt-\(timestamp)")
         do {
-            try FileManager.default.moveItem(at: fileURL, to: quarantineURL)
+            try FileManager.default.moveItem(at: fileURL(in: directory), to: quarantineURL)
         } catch {
             Logger.store.error("failed to quarantine corrupt data.json: \(error, privacy: .public)")
         }

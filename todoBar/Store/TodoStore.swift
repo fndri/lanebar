@@ -15,6 +15,8 @@ final class TodoStore: ObservableObject {
     /// Held here (like newRowText) so the rename field is created already showing the name —
     /// set any later and select-all would run on an empty or stale field.
     @Published var renameText: String = ""
+    /// Held here so the store can save an open item edit when something else (⌘T) ends it.
+    @Published var editText: String = ""
     /// Fresh per new-row session (stable across continuous-entry commits), so the List
     /// doesn't revive the previous session's row view with its stale focus state.
     private(set) var newRowSessionID = UUID()
@@ -257,7 +259,16 @@ final class TodoStore: ObservableObject {
 
     func startEditingSelected(in lane: Lane) {
         guard let id = selectedID(in: lane) else { return }
+        editText = items(in: lane, tabIndex: activeTabIndex).first { $0.id == id }?.text ?? ""
         editingItemID = id
+    }
+
+    /// Focus left an item edit: it's saved (an empty edit keeps the old text).
+    func finishItemEdit(tabIndex: Int) {
+        guard let id = editingItemID else { return }
+        let lane: Lane = items(in: .now, tabIndex: tabIndex).contains { $0.id == id } ? .now : .next
+        updateItemText(itemID: id, newText: editText, lane: lane, tabIndex: tabIndex)
+        editingItemID = nil
     }
 
     func moveSelectedItem(in lane: Lane, tabIndex: Int, direction: Int) {
@@ -302,12 +313,13 @@ final class TodoStore: ObservableObject {
 
     func addTab() {
         guard data.tabs.count < Self.maxTabCount else { return }
+        // Same as clicking elsewhere: an open new row with text or item edit is saved first.
+        finishNewRow(tabIndex: activeTabIndex)
+        finishItemEdit(tabIndex: activeTabIndex)
         let newTab = TodoTab(name: "Untitled")
         data.tabs.append(newTab)
         data.activeTabIndex = data.tabs.count - 1
         clearSelection()
-        editingItemID = nil
-        discardNewRow()
         startRenamingTab(id: newTab.id)
         persist()
     }
@@ -420,6 +432,8 @@ final class TodoStore: ObservableObject {
             setActiveTab(index: 2)
         case .switchTab4:
             setActiveTab(index: 3)
+        case .newTab:
+            addTab()
         case .closePanel, .copyMarkdown:
             return false
         }

@@ -4,12 +4,12 @@ struct TodoRowView: View {
     let item: TodoItem
     let isSelected: Bool
     let isEditing: Bool
+    @Binding var editingText: String
     let onToggle: () -> Void
     let onDelete: () -> Void
     let onCommitEdit: (String) -> Void
 
     @State private var isHovering = false
-    @State private var editingText = ""
     @FocusState private var editorFocused: Bool
 
     var body: some View {
@@ -28,7 +28,6 @@ struct TodoRowView: View {
                         onCommitEdit(editingText)
                     }
                     .onAppear {
-                        editingText = item.text
                         editorFocused = true
                     }
                     // Clicking elsewhere saves the edit; Esc / ↑↓ end editing first, so they still cancel.

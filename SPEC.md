@@ -58,6 +58,9 @@ Lightweight and simple is the top priority.
     subtle filled background and primary text; inactive tabs have no fill
     and secondary text. A "+" sits at the end while there are fewer than 4
     tabs. No app-name header and no gear icon.
+  - New Tab (⌘T) does the same as clicking "+" and does nothing at 4 tabs.
+    Like any click elsewhere, it first ends an open new row (saved if it
+    has text, discarded if empty) or item edit (saved).
   - A new tab is named "Untitled" and immediately enters rename mode with
     the whole name selected, so typing replaces it. Return saves the typed
     name (blank → stays "Untitled"). Esc, clicking elsewhere, or closing the
@@ -139,8 +142,8 @@ There is no always-visible input field. Instead:
 - E still starts editing the selected item's text; all other shortcuts are
   unchanged.
 
-## Keyboard (every shortcut is customizable in Settings; these are the defaults)
-- Toggle panel (global): unset by default (⌃⌥Space conflicts with macOS's
+## Keyboard (defaults; only those marked * can be customized in Settings)
+- Toggle panel (global)*: unset by default (⌃⌥Space conflicts with macOS's
   "Select next source in Input menu"). The user sets it in Settings;
   clicking the menu bar icon always works regardless.
 - New item: Enter (see "Adding items" for exactly what this does depending
@@ -149,22 +152,36 @@ There is no always-visible input field. Instead:
   (Decision: ↑/↓ while editing an item cancels the edit, discarding the
   change, and moves the selection. This is intentional.)
 - Switch lane focus (Now ↔ Next): Tab
-- Move selected item to the other lane: ⌘M
-- Move selected item up/down within its lane: ⌥↑ / ⌥↓ (never while a text
+- Move selected item to the other lane*: ⌘M
+- Move selected item up/down within its lane*: ⌥↑ / ⌥↓ (never while a text
   field is being edited — there ⌥↑/⌥↓ keep moving the text cursor)
-- Toggle complete: Space
+- Toggle complete*: Space
 - Edit: E
-- Delete: ⌘⌫
+- Delete*: ⌘⌫
 - Switch tab: ⌘1–⌘4
+- New tab*: ⌘T
 - Copy current tab as Markdown: ⌘⇧C
   (format: "## Now" followed by - [ ] / - [x] items, then "## Next")
 - Close panel: Esc
 
 ## Settings window (Right click → Settings…, a separate regular window)
-- A "General" section above the Shortcuts list, with a "Launch at Login"
-  checkbox (via SMAppService).
-- A "Shortcuts" section with a recorder for every action above.
-  Use KeyboardShortcuts.Recorder for the global shortcut.
+- A standard macOS settings window with toolbar tabs:
+  - General (gearshape icon): a "Launch at Login" checkbox (via SMAppService).
+  - Shortcuts (keyboard icon): the shortcut list, with a "Restore Defaults"
+    button at the bottom.
+- Do not add any other settings.
+- Shortcut list: action name on the left, its binding on the right, in
+  collapsible groups (DisclosureGroup), all expanded by default:
+  - Global: toggle panel
+  - Items: new item, move selection up/down, switch lane focus, move to
+    other lane, toggle complete, edit, delete, reorder up/down
+  - Tabs: ⌘1–⌘4, new tab
+  - Other: copy as Markdown, close panel
+- Only the actions marked * under "Keyboard" are customizable. Every other
+  shortcut is fixed: shown greyed out and read-only (no recorder, no clear
+  button). Saved customizations for actions that are now fixed are removed
+  on launch, so those actions use their defaults.
+- Use KeyboardShortcuts.Recorder for the global shortcut.
   For in-app shortcuts, build a custom recorder, store bindings in UserDefaults,
   and handle them in the panel with an AppKit local keyDown monitor
   (NSEvent.addLocalMonitorForEvents), scoped to the panel window, installed
@@ -172,23 +189,17 @@ There is no always-visible input field. Instead:
   so the List doesn't also act on them. Not SwiftUI .onKeyPress: its handler
   runs inside a view update, so store changes made there are flagged as
   "Publishing changes from within view updates".
-  Warn on duplicate bindings, and include a "Restore Defaults" button.
-- Do not add any other settings.
-- Layout: General section first, then one "Shortcuts" list, action name on
-  the left and its recorder on the right, grouped into:
-  - Global: toggle panel
-  - Items: new item, move selection up/down, switch lane focus, move to
-    other lane, toggle complete, edit, delete, reorder up/down
-  - Tabs: ⌘1–⌘4
-  - Other: copy as Markdown, close panel
-  A "Restore Defaults" button sits at the bottom.
 - Recorder behavior (in-app shortcuts): clicking a recorder shows
   "Press shortcut…" and captures the next key combo. While recording, Esc
   cancels recording only — it must not close any window or trigger any
   action. Plain keys with no modifiers are allowed (defaults already use
-  Space, E, arrows, Tab). A duplicate binding shows an inline warning next
-  to both conflicting rows and is not saved until resolved. An action can
-  be cleared (left unbound) with a small "×" button.
+  Space, arrows). A customizable action can be cleared (left unbound) with
+  a small "×" button.
+- Conflicts: recording a combo already used by any shortcut in the app
+  (customizable or fixed, including the global toggle) is rejected — the
+  recording is cancelled, the old binding stays, and the conflicting row
+  flashes red for ~1.5 s. If that row's group is collapsed, it is expanded
+  first so the flash is visible. Same for the global toggle's recorder.
 - Whether a binding fires while a text field is being edited depends on the
   binding itself, not the action: a binding with no Cmd/Ctrl/Option (plain
   keys, Shift+key, arrows, Tab, Space, Return, Esc) only fires when no text

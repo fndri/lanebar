@@ -16,8 +16,10 @@ final class ShortcutStore: ObservableObject {
         if let data = defaults.data(forKey: Self.defaultsKey),
            let decoded = try? JSONDecoder().decode([String: KeyCombo?].self, from: data) {
             for (key, combo) in decoded {
-                if let action = ShortcutAction(rawValue: key) { overrides[action] = combo }
+                if let action = ShortcutAction(rawValue: key), action.isCustomizable { overrides[action] = combo }
             }
+            // Overrides for actions that are now fixed (or gone) are removed from disk too.
+            if overrides.count != decoded.count { persist() }
         }
         applyOverrides()
     }
@@ -31,11 +33,12 @@ final class ShortcutStore: ObservableObject {
         return bindings.first(where: { $0.value.matches(combo) })?.key
     }
 
-    func conflictingAction(for combo: KeyCombo, excluding action: ShortcutAction) -> ShortcutAction? {
+    func conflictingAction(for combo: KeyCombo, excluding action: ShortcutAction?) -> ShortcutAction? {
         bindings.first(where: { $0.key != action && $0.value.matches(combo) })?.key
     }
 
     func setCombo(_ combo: KeyCombo?, for action: ShortcutAction) {
+        guard action.isCustomizable else { return }
         if let combo, combo.matches(action.defaultCombo) {
             overrides.removeValue(forKey: action)
         } else {

@@ -18,7 +18,6 @@ struct ShortcutRecorderButton: View {
             if store.combo(for: action) != nil {
                 Button {
                     store.setCombo(nil, for: action)
-                    recorder.clearConflict()
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(.secondary)

@@ -3,16 +3,26 @@ import SwiftUI
 
 final class SettingsWindowController: NSWindowController {
     convenience init(shortcutStore: ShortcutStore) {
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 440, height: 520),
-            styleMask: [.titled, .closable],
-            backing: .buffered,
-            defer: false
-        )
-        window.title = "todoBar Settings"
+        let tabs = NSTabViewController()
+        tabs.tabStyle = .toolbar
+        tabs.addTabViewItem(Self.tab("General", symbol: "gearshape", GeneralSettingsView()))
+        tabs.addTabViewItem(Self.tab("Shortcuts", symbol: "keyboard", ShortcutsSettingsView(shortcutStore: shortcutStore)))
+
+        let window = NSWindow(contentViewController: tabs)
+        window.styleMask = [.titled, .closable]
+        window.toolbarStyle = .preference
         window.isReleasedWhenClosed = false
         window.center()
-        window.contentView = NSHostingView(rootView: SettingsView(shortcutStore: shortcutStore))
         self.init(window: window)
+    }
+
+    private static func tab(_ label: String, symbol: String, _ view: some View) -> NSTabViewItem {
+        let hosting = NSHostingController(rootView: view)
+        // Lets the window resize to each tab's size when switching tabs.
+        hosting.sizingOptions = .preferredContentSize
+        let item = NSTabViewItem(viewController: hosting)
+        item.label = label
+        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
+        return item
     }
 }

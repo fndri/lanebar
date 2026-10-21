@@ -1,6 +1,7 @@
 import AppKit
 
 enum ShortcutGroup: String, CaseIterable {
+    case global = "Global"
     case items = "Items"
     case tabs = "Tabs"
     case other = "Other"
@@ -21,6 +22,7 @@ enum ShortcutAction: String, CaseIterable, Codable, Hashable {
     case switchTab2
     case switchTab3
     case switchTab4
+    case newTab
     case copyMarkdown
     case closePanel
 
@@ -29,7 +31,7 @@ enum ShortcutAction: String, CaseIterable, Codable, Hashable {
         case .newItem, .moveSelectionUp, .moveSelectionDown, .switchLaneFocus, .moveToOtherLane,
              .toggleComplete, .edit, .delete, .reorderUp, .reorderDown:
             return .items
-        case .switchTab1, .switchTab2, .switchTab3, .switchTab4:
+        case .switchTab1, .switchTab2, .switchTab3, .switchTab4, .newTab:
             return .tabs
         case .copyMarkdown, .closePanel:
             return .other
@@ -52,6 +54,7 @@ enum ShortcutAction: String, CaseIterable, Codable, Hashable {
         case .switchTab2: return "Switch to Tab 2"
         case .switchTab3: return "Switch to Tab 3"
         case .switchTab4: return "Switch to Tab 4"
+        case .newTab: return "New Tab"
         case .copyMarkdown: return "Copy as Markdown"
         case .closePanel: return "Close Panel"
         }
@@ -73,8 +76,19 @@ enum ShortcutAction: String, CaseIterable, Codable, Hashable {
         case .switchTab2: return KeyCombo(keyCode: 19, modifierFlags: [.command], displaySymbol: "2")
         case .switchTab3: return KeyCombo(keyCode: 20, modifierFlags: [.command], displaySymbol: "3")
         case .switchTab4: return KeyCombo(keyCode: 21, modifierFlags: [.command], displaySymbol: "4")
+        case .newTab: return KeyCombo(keyCode: 17, modifierFlags: [.command], displaySymbol: "T")
         case .copyMarkdown: return KeyCombo(keyCode: 8, modifierFlags: [.command, .shift], displaySymbol: "C")
         case .closePanel: return KeyCombo(keyCode: 53, modifierFlags: [], displaySymbol: "⎋")
+        }
+    }
+
+    /// Only these can be rebound in Settings; every other action always uses its default.
+    var isCustomizable: Bool {
+        switch self {
+        case .moveToOtherLane, .toggleComplete, .delete, .reorderUp, .reorderDown, .newTab:
+            return true
+        default:
+            return false
         }
     }
 }

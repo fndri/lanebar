@@ -377,6 +377,51 @@ struct TodoStoreTests {
         #expect(store.items(in: .now, tabIndex: 1).map(\.text) == ["a"])
     }
 
+    @Test func newTabShortcutSavesOpenEntriesAndStartsRename() {
+        let store = makeStore(now: [a])
+        store.startNewRow(in: .now, afterID: nil)
+        store.newRowText = "x"
+        #expect(store.perform(.newTab))
+        #expect(store.items(in: .now, tabIndex: 0).map(\.text) == ["a", "x"])
+        #expect(store.newRowLane == nil)
+        #expect(store.data.tabs.count == 2)
+        #expect(store.activeTabIndex == 1)
+        #expect(store.renamingTabID == store.data.tabs[1].id)
+        #expect(store.renameText == "Untitled")
+
+        store.setActiveTab(index: 0)
+        store.selectedNowID = a.id
+        store.startEditingSelected(in: .now)
+        #expect(store.editText == "a")
+        store.editText = "a2"
+        #expect(store.perform(.newTab))
+        #expect(store.items(in: .now, tabIndex: 0).map(\.text) == ["a2", "x"])
+        #expect(store.editingItemID == nil)
+
+        // An empty new row is discarded, not saved.
+        store.setActiveTab(index: 0)
+        store.startNewRow(in: .now, afterID: nil)
+        #expect(store.perform(.newTab))
+        #expect(store.items(in: .now, tabIndex: 0).count == 2)
+    }
+
+    @Test func newTabShortcutDoesNothingAtFourTabs() {
+        let store = makeStore()
+        store.addTab()
+        store.addTab()
+        store.addTab()
+        store.cancelRenameTab()
+        store.startNewRow(in: .now, afterID: nil)
+        store.newRowText = "x"
+        #expect(store.perform(.newTab))
+        #expect(store.data.tabs.count == 4)
+        #expect(store.activeTabIndex == 3)
+        #expect(store.renamingTabID == nil)
+        // The open new row is left alone.
+        #expect(store.newRowLane == .now)
+        #expect(store.newRowText == "x")
+    }
+
     @Test func mutationsPersist() {
         var saves = 0
         let store = TodoStore(data: AppData(tabs: [TodoTab(name: "Main", nowItems: [a])]), save: { _ in saves += 1 })
@@ -424,13 +469,13 @@ struct ShortcutMatchingTests {
 
     @Test func onlyCustomizedActionsArePersisted() {
         let (store, defaults) = makeStore()
-        let custom = KeyCombo(keyCode: 14, modifierFlags: [.command], displaySymbol: "E")
-        store.setCombo(custom, for: .edit)
+        let custom = KeyCombo(keyCode: 46, modifierFlags: [.command, .shift], displaySymbol: "M")
+        store.setCombo(custom, for: .moveToOtherLane)
         store.setCombo(nil, for: .delete)
         store.setCombo(ShortcutAction.toggleComplete.defaultCombo, for: .toggleComplete)
 
         let reloaded = ShortcutStore(defaults: defaults)
-        #expect(reloaded.combo(for: .edit) == custom)
+        #expect(reloaded.combo(for: .moveToOtherLane) == custom)
         #expect(reloaded.combo(for: .delete) == nil)
         // Untouched actions aren't saved, so they follow whatever defaultCombo currently is.
         #expect(reloaded.combo(for: .reorderDown) == ShortcutAction.reorderDown.defaultCombo)
@@ -438,5 +483,83 @@ struct ShortcutMatchingTests {
 
         reloaded.restoreDefaults()
         #expect(ShortcutStore(defaults: defaults).combo(for: .delete) == ShortcutAction.delete.defaultCombo)
+    }
+
+    @Test func savedOverridesForFixedActionsAreDropped() throws {
+        let defaults = UserDefaults(suiteName: "todoBarTests.\(UUID().uuidString)")!
+        let custom = KeyCombo(keyCode: 2, modifierFlags: [.command], displaySymbol: "D")
+        let saved: [String: KeyCombo?] = ["edit": custom, "closePanel": nil, "delete": custom]
+        defaults.set(try JSONEncoder().encode(saved), forKey: "shortcutBindings")
+
+        let store = ShortcutStore(defaults: defaults)
+        #expect(store.combo(for: .edit) == ShortcutAction.edit.defaultCombo)
+        #expect(store.combo(for: .closePanel) == ShortcutAction.closePanel.defaultCombo)
+        #expect(store.combo(for: .delete) == custom)
+
+        // Removed from disk, not just ignored.
+        let onDisk = try JSONDecoder().decode([String: KeyCombo?].self, from: defaults.data(forKey: "shortcutBindings")!)
+        #expect(Array(onDisk.keys) == ["delete"])
+
+        // Fixed actions can't be rebound.
+        store.setCombo(custom, for: .moveToOtherLane)
+        #expect(store.combo(for: .edit) == ShortcutAction.edit.defaultCombo)
+    }
+
+    @Test func newTabDefaultsToCommandT() {
+        let (store, _) = makeStore()
+        let event = NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [.command], timestamp: 0, windowNumber: 0,
+            context: nil, characters: "t", charactersIgnoringModifiers: "t", isARepeat: false, keyCode: 17
+        )!
+        #expect(store.action(matching: event) == .newTab)
+    }
+}
+
+@MainActor
+struct ShortcutConflictTests {
+    let globalToggle = KeyCombo(keyCode: 49, modifierFlags: [.control, .option], displaySymbol: "Space")
+
+    func makeRecorder() -> (ShortcutRecorder, ShortcutStore) {
+        let store = ShortcutStore(defaults: UserDefaults(suiteName: "todoBarTests.\(UUID().uuidString)")!)
+        return (ShortcutRecorder(store: store, globalToggleCombo: { globalToggle }), store)
+    }
+
+    @Test func rejectsComboOfCustomizableShortcut() {
+        let (recorder, store) = makeRecorder()
+        recorder.record(ShortcutAction.moveToOtherLane.defaultCombo, for: .delete)
+        #expect(store.combo(for: .delete) == ShortcutAction.delete.defaultCombo)
+        #expect(recorder.flashingRow == .action(.moveToOtherLane))
+    }
+
+    @Test func rejectsComboOfFixedShortcuts() {
+        let (recorder, store) = makeRecorder()
+        let fixed: [ShortcutAction] = [.newItem, .closePanel, .switchLaneFocus, .edit, .moveSelectionUp, .switchTab3, .copyMarkdown]
+        for action in fixed {
+            recorder.record(action.defaultCombo, for: .newTab)
+            #expect(store.combo(for: .newTab) == ShortcutAction.newTab.defaultCombo)
+            #expect(recorder.flashingRow == .action(action))
+        }
+    }
+
+    @Test func rejectsComboOfGlobalToggle() {
+        let (recorder, store) = makeRecorder()
+        recorder.record(globalToggle, for: .toggleComplete)
+        #expect(store.combo(for: .toggleComplete) == ShortcutAction.toggleComplete.defaultCombo)
+        #expect(recorder.flashingRow == .globalToggle)
+
+        // And the global toggle can't take an in-app combo.
+        #expect(recorder.rejectsConflict(ShortcutAction.delete.defaultCombo, for: .globalToggle))
+        #expect(recorder.flashingRow == .action(.delete))
+    }
+
+    @Test func acceptsFreeComboAndOwnCombo() {
+        let (recorder, store) = makeRecorder()
+        let free = KeyCombo(keyCode: 2, modifierFlags: [.command], displaySymbol: "D")
+        recorder.record(free, for: .delete)
+        #expect(store.combo(for: .delete) == free)
+        #expect(recorder.flashingRow == nil)
+        // Re-recording an action's own combo isn't a conflict.
+        #expect(!recorder.rejectsConflict(free, for: .action(.delete)))
+        #expect(!recorder.rejectsConflict(globalToggle, for: .globalToggle))
     }
 }

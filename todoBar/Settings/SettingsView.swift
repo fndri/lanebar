@@ -1,10 +1,25 @@
 import SwiftUI
 import KeyboardShortcuts
 
-struct SettingsView: View {
+struct GeneralSettingsView: View {
+    @State private var launchAtLoginEnabled = LaunchAtLogin.isEnabled
+
+    var body: some View {
+        Toggle("Launch at Login", isOn: $launchAtLoginEnabled)
+            .onChange(of: launchAtLoginEnabled) { newValue in
+                LaunchAtLogin.setEnabled(newValue)
+            }
+            .padding(20)
+            .frame(width: 440, alignment: .leading)
+    }
+}
+
+struct ShortcutsSettingsView: View {
     @ObservedObject var shortcutStore: ShortcutStore
     @StateObject private var recorder: ShortcutRecorder
-    @State private var launchAtLoginEnabled = LaunchAtLogin.isEnabled
+    @State private var expandedGroups = Set(ShortcutGroup.allCases)
+    /// Last accepted global toggle, put back when a conflicting one is recorded.
+    @State private var globalToggle = KeyboardShortcuts.getShortcut(for: .togglePanel)
 
     init(shortcutStore: ShortcutStore) {
         self.shortcutStore = shortcutStore
@@ -13,83 +28,89 @@ struct SettingsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                groupSection(title: "General") {
-                    Toggle("Launch at Login", isOn: $launchAtLoginEnabled)
-                        .onChange(of: launchAtLoginEnabled) { newValue in
-                            LaunchAtLogin.setEnabled(newValue)
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(ShortcutGroup.allCases, id: \.self) { group in
+                    DisclosureGroup(isExpanded: expansion(of: group)) {
+                        VStack(spacing: 4) {
+                            if group == .global {
+                                globalToggleRow
+                            }
+                            ForEach(actions(in: group), id: \.self) { action in
+                                shortcutRow(action)
+                            }
                         }
-                }
-
-                Text("Shortcuts")
-                    .font(.title2.bold())
-
-                groupSection(title: "Global") {
-                    HStack {
-                        Text("Toggle Panel")
-                        Spacer()
-                        KeyboardShortcuts.Recorder(for: .togglePanel)
-                    }
-                }
-
-                groupSection(title: "Items") {
-                    ForEach(actions(in: .items), id: \.self) { action in
-                        shortcutRow(action)
-                    }
-                }
-
-                groupSection(title: "Tabs") {
-                    ForEach(actions(in: .tabs), id: \.self) { action in
-                        shortcutRow(action)
-                    }
-                }
-
-                groupSection(title: "Other") {
-                    ForEach(actions(in: .other), id: \.self) { action in
-                        shortcutRow(action)
+                        .padding(.top, 6)
+                    } label: {
+                        Text(group.rawValue)
+                            .font(.headline)
+                            .foregroundStyle(.secondary)
                     }
                 }
 
                 Button("Restore Defaults") {
                     shortcutStore.restoreDefaults()
-                    recorder.clearConflict()
                 }
                 .padding(.top, 8)
             }
             .padding(20)
         }
         .frame(width: 440, height: 520)
+        .onChange(of: recorder.flashingRow) { _, row in
+            // The flash must be visible even if its row's group was collapsed.
+            if let row { expandedGroups.insert(row.group) }
+        }
     }
 
     private func actions(in group: ShortcutGroup) -> [ShortcutAction] {
         ShortcutAction.allCases.filter { $0.group == group }
     }
 
-    @ViewBuilder
-    private func groupSection<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.headline)
-                .foregroundStyle(.secondary)
-            VStack(spacing: 8) {
-                content()
+    private func expansion(of group: ShortcutGroup) -> Binding<Bool> {
+        Binding(
+            get: { expandedGroups.contains(group) },
+            set: { if $0 { expandedGroups.insert(group) } else { expandedGroups.remove(group) } }
+        )
+    }
+
+    private var globalToggleRow: some View {
+        flashable(.globalToggle) {
+            HStack {
+                Text("Toggle Panel")
+                Spacer()
+                KeyboardShortcuts.Recorder(for: .togglePanel) { shortcut in
+                    // KeyboardShortcuts saves before telling us, so a conflicting combo is undone here.
+                    if let shortcut, recorder.rejectsConflict(KeyCombo(shortcut), for: .globalToggle) {
+                        KeyboardShortcuts.setShortcut(globalToggle, for: .togglePanel)
+                    } else {
+                        globalToggle = shortcut
+                    }
+                }
             }
         }
     }
 
-    @ViewBuilder
     private func shortcutRow(_ action: ShortcutAction) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        flashable(.action(action)) {
             HStack {
                 Text(action.displayName)
                 Spacer()
-                ShortcutRecorderButton(action: action, store: shortcutStore, recorder: recorder)
+                if action.isCustomizable {
+                    ShortcutRecorderButton(action: action, store: shortcutStore, recorder: recorder)
+                } else {
+                    Text(action.defaultCombo.displayString)
+                        .frame(minWidth: 90)
+                }
             }
-            if let conflict = recorder.conflict, conflict.involves(action) {
-                Text("Also used by \(conflict.other(than: action).displayName)")
-                    .font(.caption)
-                    .foregroundStyle(.red)
-            }
+            .foregroundStyle(action.isCustomizable ? .primary : .secondary)
         }
+    }
+
+    private func flashable(_ row: ShortcutRow, @ViewBuilder content: () -> some View) -> some View {
+        let isFlashing = recorder.flashingRow == row
+        return content()
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(RoundedRectangle(cornerRadius: 6).fill(Color.red.opacity(isFlashing ? 0.25 : 0)))
+            .animation(.easeInOut(duration: 0.2), value: isFlashing)
     }
 }

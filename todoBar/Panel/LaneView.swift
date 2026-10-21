@@ -111,6 +111,7 @@ struct LaneView: View {
                     item: item,
                     isSelected: store.selectedID(in: lane) == item.id,
                     isEditing: store.editingItemID == item.id,
+                    editingText: $store.editText,
                     onToggle: {
                         store.toggleComplete(itemID: item.id, lane: lane, tabIndex: tabIndex)
                     },

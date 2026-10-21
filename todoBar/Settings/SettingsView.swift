@@ -6,7 +6,7 @@ struct GeneralSettingsView: View {
 
     var body: some View {
         Toggle("Launch at Login", isOn: $launchAtLoginEnabled)
-            .onChange(of: launchAtLoginEnabled) { newValue in
+            .onChange(of: launchAtLoginEnabled) { _, newValue in
                 LaunchAtLogin.setEnabled(newValue)
             }
             .padding(20)

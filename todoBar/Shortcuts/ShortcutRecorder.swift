@@ -41,7 +41,14 @@ final class ShortcutRecorder: ObservableObject {
     func startRecording(_ action: ShortcutAction) {
         stopRecording()
         recordingAction = action
+        let window = NSApp.keyWindow
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            // A key anywhere else (e.g. the panel, after Settings closed mid-recording) ends
+            // recording and goes through untouched instead of becoming the new shortcut.
+            guard event.window === window, window?.isVisible == true else {
+                self?.stopRecording()
+                return event
+            }
             self?.handleCapturedEvent(event)
             return nil
         }

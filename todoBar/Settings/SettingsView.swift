@@ -55,6 +55,8 @@ struct ShortcutsSettingsView: View {
             .padding(20)
         }
         .frame(width: 440, height: 520)
+        // Switching to General or closing the window mustn't leave a recording running.
+        .onDisappear { recorder.stopRecording() }
         .onChange(of: recorder.flashingRow) { _, row in
             // The flash must be visible even if its row's group was collapsed.
             if let row { expandedGroups.insert(row.group) }

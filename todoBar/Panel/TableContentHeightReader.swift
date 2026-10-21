@@ -58,6 +58,8 @@ struct TableContentHeightReader: NSViewRepresentable {
             let center = NSPoint(x: convert(bounds, to: nil).midX, y: convert(bounds, to: nil).midY)
             guard let found = Self.table(in: root, containing: center) else { return nil }
             table = found
+            // The table can be rebuilt (weak ref goes nil) and re-found; don't stack observers.
+            removeFrameObserver()
             frameObserver = NotificationCenter.default.addObserver(
                 forName: NSView.frameDidChangeNotification, object: nil, queue: .main
             ) { [weak self] note in
@@ -68,9 +70,12 @@ struct TableContentHeightReader: NSViewRepresentable {
             return found
         }
 
-        deinit {
+        private func removeFrameObserver() {
             if let frameObserver { NotificationCenter.default.removeObserver(frameObserver) }
+            frameObserver = nil
         }
+
+        deinit { removeFrameObserver() }
 
         private static func table(in view: NSView, containing point: NSPoint) -> NSTableView? {
             if let table = view as? NSTableView, let scrollView = table.enclosingScrollView,

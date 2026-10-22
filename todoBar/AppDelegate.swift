@@ -97,10 +97,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openSettings() {
-        panelController.close()
+        // The panel stays open: Settings goes beside it. Clicks in Settings aren't "outside" clicks —
+        // that monitor is global, so it only sees other apps' clicks.
         NSApp.activate(ignoringOtherApps: true)
-        settingsWindowController.showWindow(nil)
-        settingsWindowController.window?.makeKeyAndOrderFront(nil)
+        settingsWindowController.show(besidePanel: panelController.openPanelFrame)
     }
 
     @objc private func quit() {

@@ -26,6 +26,8 @@ enum Theme {
     static let panelPadding: CGFloat = 12
     static let panelCornerRadius: CGFloat = 12
     static let panelBottomPadding: CGFloat = 8
+    /// Space between the panel and a Settings window placed beside it.
+    static let settingsPanelGap: CGFloat = 12
     /// Light mode only: laid over the translucent material so a dark wallpaper can't turn the
     /// panel muddy grey and wash out the lane colors.
     static let lightPanelTint = Color.white

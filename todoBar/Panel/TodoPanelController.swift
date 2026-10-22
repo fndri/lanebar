@@ -41,6 +41,11 @@ final class TodoPanelController: NSObject {
         }
     }
 
+    /// The panel's frame while it's open, so Settings can be placed beside it.
+    var openPanelFrame: NSRect? {
+        panel.isVisible ? panel.frame : nil
+    }
+
     func close() {
         removeOutsideClickMonitor()
         removeKeyMonitor()

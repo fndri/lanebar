@@ -1099,3 +1099,36 @@ struct AppearanceTests {
         #expect(Appearance.dark.nsAppearance?.name == .darkAqua)
     }
 }
+
+@MainActor
+struct SettingsPlacementTests {
+    let screen = NSRect(x: 0, y: 0, width: 1440, height: 875)
+    let size = NSSize(width: 440, height: 300)
+
+    @Test func goesLeftOfPanelTopAligned() throws {
+        let panel = NSRect(x: 1000, y: 500, width: 320, height: 375)
+        let origin = try #require(SettingsWindowController.origin(for: size, besidePanel: panel, in: screen))
+        let frame = NSRect(origin: origin, size: size)
+        #expect(!frame.intersects(panel))
+        #expect(frame.maxX == panel.minX - Theme.settingsPanelGap)
+        #expect(frame.maxY == panel.maxY)
+    }
+
+    @Test func goesRightWhenNoRoomOnTheLeft() throws {
+        let panel = NSRect(x: 100, y: 500, width: 320, height: 375)
+        let origin = try #require(SettingsWindowController.origin(for: size, besidePanel: panel, in: screen))
+        #expect(origin.x == panel.maxX + Theme.settingsPanelGap)
+        #expect(!NSRect(origin: origin, size: size).intersects(panel))
+    }
+
+    @Test func staysOnScreenAndGivesUpWithoutRoom() {
+        // A short screen: the window is pushed up to stay on it, still beside the panel.
+        let short = NSRect(x: 0, y: 0, width: 1440, height: 400)
+        let panel = NSRect(x: 1000, y: 0, width: 320, height: 200)
+        let origin = SettingsWindowController.origin(for: size, besidePanel: panel, in: short)
+        #expect(origin?.y == 0)
+        // Neither side fits: no placement (Settings stays where it was).
+        let narrow = NSRect(x: 0, y: 0, width: 800, height: 875)
+        #expect(SettingsWindowController.origin(for: size, besidePanel: NSRect(x: 240, y: 500, width: 320, height: 375), in: narrow) == nil)
+    }
+}

@@ -224,6 +224,13 @@ There is no always-visible input field. Instead:
 - Undo/redo is saved to data.json like any other change.
 
 ## Settings window (Right click → Settings…, a separate regular window)
+- Opening Settings doesn't close the panel. If the panel is open, Settings
+  is placed beside it (left of it if there's room, else right) so they
+  don't overlap; a Settings window that's already showing isn't moved.
+  Clicks inside Settings don't count as outside clicks, so the panel stays
+  open while Settings is used; clicks in other apps still close it.
+  While a shortcut is being recorded, keys go only to the recorder, never
+  to the panel.
 - A standard macOS settings window with toolbar tabs:
   - General (gearshape icon): a "Launch at Login" checkbox (via SMAppService),
     and "Appearance": a segmented picker System / Light / Dark (default

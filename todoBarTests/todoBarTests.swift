@@ -792,19 +792,26 @@ struct PersistenceTests {
         try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
     }
 
+    /// Makes data.json (or the folder) unreadable / unwritable for one test, then puts it back.
+    func withPermissions(_ mode: Int, on url: URL, _ body: () throws -> Void) throws {
+        try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: url.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path) }
+        try body()
+    }
+
     @Test func saveThenLoadRoundTrips() {
         let item = TodoItem(text: "a", isDone: true)
         let data = AppData(tabs: [TodoTab(name: "Main", nowItems: [item]), TodoTab(name: "Work", nextItems: [TodoItem(text: "b")])],
                            activeTabIndex: 1)
         PersistenceManager.save(data, to: directory)
-        let loaded = PersistenceManager.load(from: directory)
-        #expect(loaded.tabs == data.tabs)
-        #expect(loaded.activeTabIndex == 1)
-        #expect(loaded.version == data.version)
+        #expect(PersistenceManager.load(from: directory) == .loaded(data))
     }
 
     @Test func missingFileGivesDefaultDataAndSavesIt() throws {
-        let loaded = PersistenceManager.load(from: directory)
+        guard case .loaded(let loaded) = PersistenceManager.load(from: directory) else {
+            Issue.record("expected .loaded")
+            return
+        }
         #expect(loaded.tabs.map(\.name) == ["Main"])
         #expect(loaded.tabs[0].nowItems.isEmpty && loaded.tabs[0].nextItems.isEmpty)
         #expect(try contents() == ["data.json"])
@@ -814,8 +821,11 @@ struct PersistenceTests {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try Data("not json".utf8).write(to: dataFile)
 
-        let loaded = PersistenceManager.load(from: directory)
-        #expect(loaded.tabs.map(\.name) == ["Main"])
+        guard case .startedFresh(let fresh) = PersistenceManager.load(from: directory) else {
+            Issue.record("expected .startedFresh")
+            return
+        }
+        #expect(fresh.tabs.map(\.name) == ["Main"])
 
         let files = try contents()
         #expect(files.count == 2)
@@ -823,6 +833,33 @@ struct PersistenceTests {
         let quarantined = try #require(files.first { $0.hasPrefix("data.json.corrupt-") })
         // The corrupt bytes are kept, not deleted.
         #expect(try Data(contentsOf: directory.appendingPathComponent(quarantined)) == Data("not json".utf8))
+        // And the fresh list was saved.
+        #expect(PersistenceManager.load(from: directory) == .loaded(fresh))
+    }
+
+    @Test func unreadableFileIsLeftAloneAndNothingIsWritten() throws {
+        let data = AppData(tabs: [TodoTab(name: "Mine", nowItems: [TodoItem(text: "keep")])])
+        PersistenceManager.save(data, to: directory)
+        let bytes = try Data(contentsOf: dataFile)
+
+        try withPermissions(0o000, on: dataFile) {
+            #expect(PersistenceManager.load(from: directory) == .unreadable)
+        }
+        #expect(try contents() == ["data.json"])
+        #expect(try Data(contentsOf: dataFile) == bytes)
+        // Retry once it's readable again.
+        #expect(PersistenceManager.load(from: directory) == .loaded(data))
+    }
+
+    @Test func corruptFileThatCantBeMovedAsideIsNotOverwritten() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data("not json".utf8).write(to: dataFile)
+
+        try withPermissions(0o555, on: directory) {
+            #expect(PersistenceManager.load(from: directory) == .unreadable)
+        }
+        #expect(try contents() == ["data.json"])
+        #expect(try Data(contentsOf: dataFile) == Data("not json".utf8))
     }
 
     @Test func outOfRangeActiveTabFallsBackToFirstTab() throws {
@@ -830,9 +867,56 @@ struct PersistenceTests {
         let json = #"{"version": 1, "activeTabIndex": 7, "tabs": [{"id": "\#(UUID().uuidString)", "name": "Main", "nowItems": [], "nextItems": []}]}"#
         try Data(json.utf8).write(to: dataFile)
 
-        let loaded = PersistenceManager.load(from: directory)
+        guard case .loaded(let loaded) = PersistenceManager.load(from: directory) else {
+            Issue.record("expected .loaded")
+            return
+        }
         #expect(loaded.activeTabIndex == 7)
         let store = TodoStore(data: loaded, save: { _ in })
         #expect(store.activeTabIndex == 0)
+    }
+
+    // MARK: - Store after a load
+
+    @Test func unreadableLoadMakesStoreReadOnlyUntilRetrySucceeds() {
+        var saves = 0
+        let item = TodoItem(text: "a")
+        let store = TodoStore(data: .defaultData, save: { _ in saves += 1 })
+        store.apply(.unreadable)
+        let shown = store.data
+        #expect(store.isReadOnly)
+
+        store.addTab()
+        store.deleteTab(id: shown.tabs[0].id)
+        store.startNewRow(in: .now, afterID: nil)
+        store.renameTab(id: shown.tabs[0].id, newName: "x")
+        store.undo()
+        #expect(store.data == shown)
+        #expect(store.newRowLane == nil && store.renamingTabID == nil)
+        #expect(saves == 0)
+
+        let real = AppData(tabs: [TodoTab(name: "Main", nowItems: [item])])
+        store.apply(.loaded(real))
+        #expect(!store.isReadOnly)
+        #expect(store.data == real)
+        store.toggleComplete(itemID: item.id, lane: .now, tabIndex: 0)
+        #expect(saves == 1)
+    }
+
+    @Test func startedFreshIsReportedOnce() {
+        let store = TodoStore(data: .defaultData, save: { _ in })
+        #expect(!store.startedFreshFromCorrupt)
+        store.apply(.startedFresh(.defaultData))
+        #expect(store.startedFreshFromCorrupt)
+        #expect(!store.isReadOnly)
+    }
+
+    @Test func loadClearsUndoHistory() {
+        let store = TodoStore(data: .defaultData, save: { _ in })
+        store.addTab()
+        let loaded = AppData.defaultData
+        store.apply(.loaded(loaded))
+        store.undo()
+        #expect(store.data == loaded)
     }
 }

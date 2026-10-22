@@ -8,6 +8,9 @@ Lightweight and simple is the top priority.
 - No Dock icon (LSUIElement, already set).
 - Left click: toggle the main todo panel only. Nothing else.
 - Right click: an NSMenu with, in order:
+  - Only after a load problem (see "Storage"), at the top with a separator
+    below: "⚠︎ Couldn't load data — Retry" while data.json can't be read,
+    or, once, a disabled "Started a new list — old file kept as .corrupt".
   - "Clear completed" — removes all completed items from both lanes of the
     current tab, no confirmation. Disabled when the current tab has no
     completed items.
@@ -239,6 +242,17 @@ There is no always-visible input field. Instead:
   Save immediately on every change.
 - The last active tab index is persisted too — the one piece of UI state
   worth remembering across restarts.
+- Loading data.json:
+  - Missing → default data (one "Main" tab), saved.
+  - Can't be read (permissions, lock, I/O error) → a few quick retries. If
+    it still fails, nothing is created or saved: the panel is read-only
+    (no edits, nothing saved) and the right-click menu shows
+    "⚠︎ Couldn't load data — Retry". Saving stays off until a load succeeds.
+  - Read but can't be decoded (corrupt) → renamed to
+    data.json.corrupt-<time> and a new list is started and saved; the
+    right-click menu says so once. If it can't be renamed, it's treated as
+    unreadable, so it is never overwritten.
+  - No backups.
 
 ## Stages
 Do not build everything at once. Stop after each stage so I can run it in Xcode:

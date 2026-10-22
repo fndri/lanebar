@@ -20,26 +20,55 @@ enum PersistenceManager {
         directory.appendingPathComponent("data.json")
     }
 
-    static func load(from directory: URL = defaultDirectory) -> AppData {
-        ensureDirectoryExists(directory)
-        let file = fileURL(in: directory)
+    enum LoadResult: Equatable {
+        /// Read and decoded — or the file was missing and default data was saved.
+        case loaded(AppData)
+        /// The file was corrupt: it was kept as data.json.corrupt-<time> and this fresh data saved.
+        case startedFresh(AppData)
+        /// The file is there but couldn't be read. Nothing was written.
+        case unreadable
+    }
 
-        guard FileManager.default.fileExists(atPath: file.path) else {
+    private static let readAttempts = 3
+
+    static func load(from directory: URL = defaultDirectory) -> LoadResult {
+        ensureDirectoryExists(directory)
+        let raw: Data
+        do {
+            raw = try read(fileURL(in: directory))
+        } catch CocoaError.fileReadNoSuchFile {
             let fresh = AppData.defaultData
             save(fresh, to: directory)
-            return fresh
+            return .loaded(fresh)
+        } catch {
+            Logger.store.error("failed to read data.json (\(error, privacy: .public)). Read-only until a retry succeeds.")
+            return .unreadable
         }
 
         do {
-            let raw = try Data(contentsOf: file)
-            return try JSONDecoder().decode(AppData.self, from: raw)
+            return .loaded(try JSONDecoder().decode(AppData.self, from: raw))
         } catch {
             Logger.store.error("failed to decode data.json (\(error, privacy: .public)). Quarantining corrupt file and starting fresh.")
-            quarantineCorruptFile(in: directory)
+            // Saving fresh data over a file we couldn't move aside would destroy it.
+            guard quarantineCorruptFile(in: directory) else { return .unreadable }
             let fresh = AppData.defaultData
             save(fresh, to: directory)
-            return fresh
+            return .startedFresh(fresh)
         }
+    }
+
+    /// A file that's there but can't be read gets a few quick retries (a lock or I/O hiccup).
+    private static func read(_ file: URL) throws -> Data {
+        for _ in 1..<readAttempts {
+            do {
+                return try Data(contentsOf: file)
+            } catch CocoaError.fileReadNoSuchFile {
+                break
+            } catch {
+                Thread.sleep(forTimeInterval: 0.2)
+            }
+        }
+        return try Data(contentsOf: file)
     }
 
     static func save(_ data: AppData, to directory: URL = defaultDirectory) {
@@ -60,13 +89,15 @@ enum PersistenceManager {
         }
     }
 
-    private static func quarantineCorruptFile(in directory: URL) {
+    private static func quarantineCorruptFile(in directory: URL) -> Bool {
         let timestamp = Int(Date().timeIntervalSince1970)
         let quarantineURL = directory.appendingPathComponent("data.json.corrupt-\(timestamp)")
         do {
             try FileManager.default.moveItem(at: fileURL(in: directory), to: quarantineURL)
+            return true
         } catch {
             Logger.store.error("failed to quarantine corrupt data.json: \(error, privacy: .public)")
+            return false
         }
     }
 }

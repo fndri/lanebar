@@ -35,15 +35,39 @@ final class TodoStore: ObservableObject {
     private var undoStack: [AppData] = []
     private var redoStack: [AppData] = []
 
+    /// data.json is there but couldn't be read: nothing changes or saves until a retry loads it.
+    private(set) var isReadOnly = false
+    /// A corrupt data.json was set aside for a new list; the right-click menu says so once.
+    var startedFreshFromCorrupt = false
+
     // Injectable so tests never touch the real data.json.
     convenience init() {
-        self.init(data: PersistenceManager.load(), save: { PersistenceManager.save($0) })
+        self.init(data: .defaultData, save: { PersistenceManager.save($0) })
+        apply(PersistenceManager.load())
     }
 
     init(data: AppData, save: @escaping @MainActor (AppData) -> Void) {
         self.data = data
         self.lastSaved = data
         self.save = save
+    }
+
+    /// Takes a load's outcome, at launch and on Retry after a failed read.
+    func apply(_ result: PersistenceManager.LoadResult) {
+        switch result {
+        case .loaded(let loaded):
+            data = loaded
+        case .startedFresh(let fresh):
+            data = fresh
+            startedFreshFromCorrupt = true
+        case .unreadable:
+            break
+        }
+        isReadOnly = result == .unreadable
+        lastSaved = data
+        undoStack.removeAll()
+        redoStack.removeAll()
+        resetForPanelClose()
     }
 
     var activeTabIndex: Int {
@@ -87,6 +111,7 @@ final class TodoStore: ObservableObject {
     // MARK: - New-row entry (replaces the always-visible input field)
 
     func startNewRow(in lane: Lane, afterID: UUID?) {
+        guard !isReadOnly else { return }
         // One text entry at a time: a lingering rename would also make Return skip this row.
         renamingTabID = nil
         newRowSessionID = UUID()
@@ -268,7 +293,7 @@ final class TodoStore: ObservableObject {
     }
 
     func startEditingSelected(in lane: Lane) {
-        guard let id = selectedID(in: lane) else { return }
+        guard let id = selectedID(in: lane), !isReadOnly else { return }
         editText = items(in: lane, tabIndex: activeTabIndex).first { $0.id == id }?.text ?? ""
         editingItemID = id
     }
@@ -344,7 +369,7 @@ final class TodoStore: ObservableObject {
     }
 
     func startRenamingTab(id: UUID) {
-        guard let tab = data.tabs.first(where: { $0.id == id }) else { return }
+        guard let tab = data.tabs.first(where: { $0.id == id }), !isReadOnly else { return }
         renameText = tab.name
         renamingTabID = id
     }
@@ -533,6 +558,11 @@ final class TodoStore: ObservableObject {
 
     /// Every change is saved through here, so an undoable one pushes the snapshot from before it.
     private func persist(undoable: Bool = true) {
+        // Read-only: every change is put back here, the one place they all pass through.
+        guard !isReadOnly else {
+            data = lastSaved
+            return
+        }
         if undoable && data != lastSaved {
             undoStack.append(lastSaved)
             if undoStack.count > Self.maxUndoCount { undoStack.removeFirst() }

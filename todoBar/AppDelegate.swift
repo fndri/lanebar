@@ -46,6 +46,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func showMenu(for button: NSStatusBarButton, event: NSEvent) {
         let menu = NSMenu()
 
+        if store.isReadOnly {
+            let retryItem = NSMenuItem(title: "⚠︎ Couldn't load data — Retry", action: #selector(retryLoad), keyEquivalent: "")
+            retryItem.target = self
+            menu.addItem(retryItem)
+            menu.addItem(.separator())
+        } else if store.startedFreshFromCorrupt {
+            let noticeItem = NSMenuItem(title: "Started a new list — old file kept as .corrupt", action: nil, keyEquivalent: "")
+            noticeItem.isEnabled = false
+            menu.addItem(noticeItem)
+            menu.addItem(.separator())
+            store.startedFreshFromCorrupt = false
+        }
+
         let clearCompletedItem = NSMenuItem(title: "Clear completed", action: #selector(clearCompleted), keyEquivalent: "")
         clearCompletedItem.target = self
         clearCompletedItem.isEnabled = store.hasCompletedItems(tabIndex: store.activeTabIndex)
@@ -76,6 +89,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func clearCompleted() {
         store.clearCompleted(tabIndex: store.activeTabIndex)
+    }
+
+    @objc private func retryLoad() {
+        store.apply(PersistenceManager.load())
     }
 
     @objc private func openSettings() {

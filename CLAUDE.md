@@ -43,3 +43,10 @@ The only external dependency is KeyboardShortcuts. Do not add any other packages
 
 ## Spec
 The full product spec is in SPEC.md. Follow it, and do not add features that are not in it.
+
+## Later
+- Distribution will be via npm (how exactly is not decided yet). When we get there:
+  - Check code signing requirements for running on other Macs
+    (signing, notarization, Gatekeeper/quarantine).
+  - Avoid postinstall scripts where possible.
+  - Publish with npm provenance.

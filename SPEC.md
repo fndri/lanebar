@@ -243,7 +243,8 @@ There is no always-visible input field. Instead:
 - A standard macOS settings window with toolbar tabs. It always opens on
   General (the last tab isn't remembered); choosing Settings… while it's
   already showing just brings it forward:
-  - General (gearshape icon): a "Launch at Login" checkbox (via SMAppService),
+  - General (gearshape icon): a "Launch at Login" checkbox (via SMAppService;
+    it always shows the real state, re-read when shown and after each change),
     and "Appearance": a segmented picker System / Light / Dark (default
     System). It applies immediately to the panel and the Settings window
     and is stored in UserDefaults.

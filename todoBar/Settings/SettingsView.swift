@@ -7,10 +7,19 @@ struct GeneralSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Toggle("Launch at Login", isOn: $launchAtLoginEnabled)
-                .onChange(of: launchAtLoginEnabled) { _, newValue in
-                    LaunchAtLogin.setEnabled(newValue)
+            // Always shows the real state: macOS can refuse the change, and it can be changed in
+            // System Settings while this view stays alive (re-read when shown and when Settings is opened).
+            Toggle("Launch at Login", isOn: Binding(
+                get: { launchAtLoginEnabled },
+                set: {
+                    LaunchAtLogin.setEnabled($0)
+                    launchAtLoginEnabled = LaunchAtLogin.isEnabled
                 }
+            ))
+            .onAppear { launchAtLoginEnabled = LaunchAtLogin.isEnabled }
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+                launchAtLoginEnabled = LaunchAtLogin.isEnabled
+            }
             Picker("Appearance", selection: $appearance) {
                 ForEach(Appearance.allCases, id: \.self) { Text($0.title).tag($0) }
             }

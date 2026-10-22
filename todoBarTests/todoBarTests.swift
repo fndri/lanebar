@@ -732,6 +732,11 @@ struct TodoStoreTests {
         #expect(store.data.tabs.map(\.name) == ["Main"])
     }
 
+    @Test func deleteTabMessageCountsItemsAndOffersUndo() {
+        #expect(TabBarView.deleteMessage(itemCount: 3) == "This tab has 3 items. You can undo with ⌘Z.")
+        #expect(TabBarView.deleteMessage(itemCount: 1) == "This tab has 1 item. You can undo with ⌘Z.")
+    }
+
     @Test func contextMenuDeleteFollowsSameRules() {
         let store = makeStore(now: [a])
         let main = store.data.tabs[0].id

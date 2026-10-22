@@ -43,8 +43,13 @@ struct TabBarView: View {
                 store.tabPendingDeleteID = nil
             }
         } message: {
-            Text("This tab has items. Deleting it cannot be undone.")
+            let tab = store.data.tabs.first { $0.id == store.tabPendingDeleteID }
+            Text(Self.deleteMessage(itemCount: tab.map { $0.nowItems.count + $0.nextItems.count } ?? 0))
         }
+    }
+
+    static func deleteMessage(itemCount: Int) -> String {
+        "This tab has \(itemCount) \(itemCount == 1 ? "item" : "items"). You can undo with \(ShortcutAction.undo.defaultCombo.displayString)."
     }
 
     @ViewBuilder

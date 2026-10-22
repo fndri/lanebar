@@ -93,7 +93,10 @@ Lightweight and simple is the top priority.
     nothing at all (the panel stays open). Only in the panel: ⌘W in the
     Settings window still closes Settings.
   - Deleting a tab that has items asks for confirmation first; deleting an
-    empty tab needs no confirmation. In the confirmation dialog Delete is
+    empty tab needs no confirmation. The dialog reads: title
+    Delete "<tab name>"?, message "This tab has <n> items. You can undo
+    with ⌘Z." (n counts every item in both lanes, done or not; "1 item"
+    when singular). In the confirmation dialog Delete is
     the default button: Return confirms, Esc cancels. Those keys belong to
     the dialog only (never reach the panel's shortcuts), and the panel
     stays open after either choice. The last remaining tab cannot be

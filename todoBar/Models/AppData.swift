@@ -1,6 +1,6 @@
 import Foundation
 
-struct AppData: Codable {
+struct AppData: Codable, Equatable {
     var version: Int
     var tabs: [TodoTab]
     var activeTabIndex: Int

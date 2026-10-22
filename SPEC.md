@@ -165,9 +165,24 @@ There is no always-visible input field. Instead:
 - Delete*: ⌘⌫
 - Switch tab: ⌘1–⌘4
 - New tab*: ⌘T
+- Undo / Redo: ⌘Z / ⇧⌘Z (see "Undo / Redo")
 - Copy current tab as Markdown: ⌘⇧C
   (format: "## Now" followed by - [ ] / - [x] items, then "## Next")
 - Close panel: Esc
+
+## Undo / Redo
+- ⌘Z undoes, ⇧⌘Z redoes. Fixed, shown read-only in Settings.
+- Undoable: add, delete, edit text, toggle complete, move to other lane,
+  reorder, Clear completed, new tab, rename tab, delete tab. Switching tabs
+  is not undoable.
+- In memory only: the last 50 actions, gone on quit.
+- Snapshot-based: before each undoable change a copy of the whole data is
+  kept; undo/redo puts a copy back. No per-action inverse operations.
+- While a text field is being edited, ⌘Z / ⇧⌘Z belong to that field
+  (normal text undo), not the app.
+- After undo/redo, the affected tab is shown and the affected item selected
+  (when it still exists).
+- Undo/redo is saved to data.json like any other change.
 
 ## Settings window (Right click → Settings…, a separate regular window)
 - A standard macOS settings window with toolbar tabs:
@@ -181,7 +196,7 @@ There is no always-visible input field. Instead:
   - Items: new item, move selection up/down, switch lane focus, move to
     other lane, toggle complete, edit, delete, reorder up/down
   - Tabs: ⌘1–⌘4, new tab
-  - Other: copy as Markdown, close panel
+  - Other: undo, redo, copy as Markdown, close panel
 - Only the actions marked * under "Keyboard" are customizable. Every other
   shortcut is fixed: shown greyed out and read-only (no recorder, no clear
   button). Saved customizations for actions that are now fixed are removed

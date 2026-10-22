@@ -23,6 +23,8 @@ enum ShortcutAction: String, CaseIterable, Codable, Hashable {
     case switchTab3
     case switchTab4
     case newTab
+    case undo
+    case redo
     case copyMarkdown
     case closePanel
 
@@ -33,7 +35,7 @@ enum ShortcutAction: String, CaseIterable, Codable, Hashable {
             return .items
         case .switchTab1, .switchTab2, .switchTab3, .switchTab4, .newTab:
             return .tabs
-        case .copyMarkdown, .closePanel:
+        case .undo, .redo, .copyMarkdown, .closePanel:
             return .other
         }
     }
@@ -55,6 +57,8 @@ enum ShortcutAction: String, CaseIterable, Codable, Hashable {
         case .switchTab3: return "Switch to Tab 3"
         case .switchTab4: return "Switch to Tab 4"
         case .newTab: return "New Tab"
+        case .undo: return "Undo"
+        case .redo: return "Redo"
         case .copyMarkdown: return "Copy as Markdown"
         case .closePanel: return "Close Panel"
         }
@@ -77,6 +81,8 @@ enum ShortcutAction: String, CaseIterable, Codable, Hashable {
         case .switchTab3: return KeyCombo(keyCode: 20, modifierFlags: [.command], displaySymbol: "3")
         case .switchTab4: return KeyCombo(keyCode: 21, modifierFlags: [.command], displaySymbol: "4")
         case .newTab: return KeyCombo(keyCode: 17, modifierFlags: [.command], displaySymbol: "T")
+        case .undo: return KeyCombo(keyCode: 6, modifierFlags: [.command], displaySymbol: "Z")
+        case .redo: return KeyCombo(keyCode: 6, modifierFlags: [.command, .shift], displaySymbol: "Z")
         case .copyMarkdown: return KeyCombo(keyCode: 8, modifierFlags: [.command, .shift], displaySymbol: "C")
         case .closePanel: return KeyCombo(keyCode: 53, modifierFlags: [], displaySymbol: "⎋")
         }

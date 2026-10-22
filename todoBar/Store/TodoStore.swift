@@ -27,8 +27,13 @@ final class TodoStore: ObservableObject {
     private(set) var newRowSessionID = UUID()
 
     static let maxTabCount = 4
+    static let maxUndoCount = 50
 
     private let save: @MainActor (AppData) -> Void
+    /// The data as last saved: the snapshot an undoable change pushes before it lands.
+    private var lastSaved: AppData
+    private var undoStack: [AppData] = []
+    private var redoStack: [AppData] = []
 
     // Injectable so tests never touch the real data.json.
     convenience init() {
@@ -37,6 +42,7 @@ final class TodoStore: ObservableObject {
 
     init(data: AppData, save: @escaping @MainActor (AppData) -> Void) {
         self.data = data
+        self.lastSaved = data
         self.save = save
     }
 
@@ -360,7 +366,58 @@ final class TodoStore: ObservableObject {
         guard data.tabs.indices.contains(index), index != data.activeTabIndex else { return }
         data.activeTabIndex = index
         resetUIStateForTabSwitch()
-        persist()
+        persist(undoable: false)
+    }
+
+    // MARK: - Undo / Redo
+
+    func undo() {
+        guard let snapshot = undoStack.popLast() else { return }
+        redoStack.append(data)
+        restore(snapshot)
+    }
+
+    func redo() {
+        guard let snapshot = redoStack.popLast() else { return }
+        undoStack.append(data)
+        restore(snapshot)
+    }
+
+    /// Puts a snapshot back and shows what changed: its tab, and the changed item selected.
+    private func restore(_ snapshot: AppData) {
+        let selected = selectedNowID ?? selectedNextID
+        let before = data
+        data = snapshot
+        editingItemID = nil
+        renamingTabID = nil
+        discardNewRow()
+        clearSelection()
+        if let affected = Self.affected(from: before, to: snapshot, selected: selected) {
+            data.activeTabIndex = affected.tab
+            if let (lane, id) = affected.item {
+                focusedLane = lane
+                setSelectedID(id, in: lane)
+            }
+        }
+        persist(undoable: false)
+    }
+
+    /// The first tab that's new or changed and, in it, an item that's new or changed — else one
+    /// that moved within its lane (`selected` if it's among them). Nil when only a tab went away.
+    static func affected(from old: AppData, to new: AppData, selected: UUID?) -> (tab: Int, item: (Lane, UUID)?)? {
+        guard let tabIndex = new.tabs.firstIndex(where: { tab in old.tabs.first { $0.id == tab.id } != tab }) else { return nil }
+        let newTab = new.tabs[tabIndex]
+        // A tab that came back as a whole (undone delete) is shown without picking an item.
+        guard let oldTab = old.tabs.first(where: { $0.id == newTab.id }) else { return (tabIndex, nil) }
+        let lanes: [(Lane, [TodoItem], [TodoItem])] = [(.now, newTab.nowItems, oldTab.nowItems), (.next, newTab.nextItems, oldTab.nextItems)]
+        for (lane, newItems, oldItems) in lanes {
+            if let item = newItems.first(where: { !oldItems.contains($0) }) { return (tabIndex, (lane, item.id)) }
+        }
+        for (lane, newItems, oldItems) in lanes {
+            let moved = zip(newItems, oldItems).filter { $0.id != $1.id }.map(\.0.id)
+            if let id = moved.first(where: { $0 == selected }) ?? moved.first { return (tabIndex, (lane, id)) }
+        }
+        return (tabIndex, nil)
     }
 
     // MARK: - Lane rows
@@ -392,6 +449,8 @@ final class TodoStore: ObservableObject {
     static func shortcutFires(_ action: ShortcutAction, hasCommandModifier: Bool, isEditingText: Bool) -> Bool {
         // Reordering never fires while typing, so its keys (default ⌥↑/⌥↓) keep their text-cursor meaning.
         if isEditingText && (action == .reorderUp || action == .reorderDown) { return false }
+        // ⌘Z / ⇧⌘Z in a text field is that field's own text undo.
+        if isEditingText && (action == .undo || action == .redo) { return false }
         return hasCommandModifier || !isEditingText || alwaysActiveWhileEditingText.contains(action)
     }
 
@@ -440,6 +499,10 @@ final class TodoStore: ObservableObject {
             setActiveTab(index: 3)
         case .newTab:
             addTab()
+        case .undo:
+            undo()
+        case .redo:
+            redo()
         case .closePanel, .copyMarkdown:
             return false
         }
@@ -468,7 +531,14 @@ final class TodoStore: ObservableObject {
         focusedLane = .now
     }
 
-    private func persist() {
+    /// Every change is saved through here, so an undoable one pushes the snapshot from before it.
+    private func persist(undoable: Bool = true) {
+        if undoable && data != lastSaved {
+            undoStack.append(lastSaved)
+            if undoStack.count > Self.maxUndoCount { undoStack.removeFirst() }
+            redoStack.removeAll()
+        }
+        lastSaved = data
         save(data)
     }
 }

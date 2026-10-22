@@ -484,6 +484,144 @@ struct TodoStoreTests {
         store.toggleComplete(itemID: a.id, lane: .now, tabIndex: 0)
         #expect(saves == 1)
     }
+
+    // MARK: - Undo / Redo
+
+    /// Undo restores the data from before the change, redo puts the change back.
+    func expectUndoRedo(_ store: TodoStore, _ change: () -> Void) {
+        let before = store.data.tabs
+        change()
+        let after = store.data.tabs
+        #expect(after != before)
+        store.undo()
+        #expect(store.data.tabs == before)
+        store.redo()
+        #expect(store.data.tabs == after)
+    }
+
+    @Test func everyUndoableChangeUndoesAndRedoes() {
+        let done = TodoItem(text: "done", isDone: true)
+        let store = makeStore(now: [a, b, done], next: [c])
+        expectUndoRedo(store) {
+            store.startNewRow(in: .now, afterID: nil)
+            store.newRowText = "new"
+            store.commitNewRow(tabIndex: 0)
+            store.endNewRowEntry()
+        }
+        expectUndoRedo(store) { store.deleteItem(itemID: a.id, lane: .now, tabIndex: 0) }
+        expectUndoRedo(store) { store.updateItemText(itemID: b.id, newText: "bb", lane: .now, tabIndex: 0) }
+        expectUndoRedo(store) { store.toggleComplete(itemID: c.id, lane: .next, tabIndex: 0) }
+        expectUndoRedo(store) {
+            store.selectFromList(b.id, in: .now)
+            store.moveSelectedToOtherLane(from: .now, tabIndex: 0)
+        }
+        expectUndoRedo(store) {
+            store.selectFromList(c.id, in: .next)
+            store.moveSelectedItem(in: .next, tabIndex: 0, direction: 1)
+        }
+        expectUndoRedo(store) { store.clearCompleted(tabIndex: 0) }
+        expectUndoRedo(store) { store.addTab() }
+        expectUndoRedo(store) { store.renameTab(id: store.data.tabs[1].id, newName: "Work") }
+        expectUndoRedo(store) { store.deleteTab(id: store.data.tabs[1].id) }
+    }
+
+    @Test func undoSelectsTheAffectedItem() {
+        let store = makeStore(now: [a, b], next: [c])
+        store.selectFromList(a.id, in: .now)
+        store.deleteSelected(in: .now, tabIndex: 0)
+        store.undo()
+        #expect(store.selectedNowID == a.id)
+
+        store.selectFromList(c.id, in: .next)
+        store.moveSelectedToOtherLane(from: .next, tabIndex: 0)
+        store.clearSelection()
+        store.undo()
+        #expect(store.focusedLane == .next)
+        #expect(store.selectedNextID == c.id)
+        store.redo()
+        #expect(store.focusedLane == .now)
+        #expect(store.selectedNowID == c.id)
+        #expect(store.selectedNextID == nil)
+    }
+
+    @Test func undoOfReorderSelectsTheMovedItem() {
+        let store = makeStore(now: [a, b, c])
+        store.selectFromList(c.id, in: .now)
+        store.moveSelectedItem(in: .now, tabIndex: 0, direction: -1)
+        store.undo()
+        #expect(store.items(in: .now, tabIndex: 0) == [a, b, c])
+        #expect(store.selectedNowID == c.id)
+    }
+
+    @Test func undoSwitchesToTheAffectedTab() {
+        let store = makeStore(now: [a])
+        store.addTab()
+        store.renameTab(id: store.data.tabs[1].id, newName: "Work")
+        store.setActiveTab(index: 0)
+        store.undo()
+        #expect(store.activeTabIndex == 1)
+        #expect(store.data.tabs[1].name == "Untitled")
+
+        store.deleteTab(id: store.data.tabs[1].id)
+        #expect(store.activeTabIndex == 0)
+        store.undo()
+        #expect(store.activeTabIndex == 1)
+        #expect(store.data.tabs.count == 2)
+    }
+
+    @Test func tabSwitchAndUnchangedEditAreNotUndoable() {
+        let store = makeStore(now: [a])
+        store.addTab()
+        store.setActiveTab(index: 0)
+        store.updateItemText(itemID: a.id, newText: "a", lane: .now, tabIndex: 0)
+        store.undo()
+        // The one undo took back the new tab, not the switch or the no-op edit.
+        #expect(store.data.tabs.count == 1)
+    }
+
+    @Test func newChangeClearsRedo() {
+        let store = makeStore(now: [a, b])
+        store.deleteItem(itemID: a.id, lane: .now, tabIndex: 0)
+        store.undo()
+        store.deleteItem(itemID: b.id, lane: .now, tabIndex: 0)
+        store.redo()
+        #expect(store.items(in: .now, tabIndex: 0) == [a])
+    }
+
+    @Test func undoKeepsTheLastFiftyChanges() {
+        let store = makeStore()
+        let id = store.data.tabs[0].id
+        for i in 0..<60 { store.renameTab(id: id, newName: "\(i)") }
+        for _ in 0..<60 { store.undo() }
+        // 50 undos from "59" land on "9"; older ones were dropped.
+        #expect(store.data.tabs[0].name == "9")
+        for _ in 0..<60 { store.redo() }
+        #expect(store.data.tabs[0].name == "59")
+    }
+
+    @Test func undoAndRedoSave() {
+        var saved: [AppData] = []
+        let store = TodoStore(data: AppData(tabs: [TodoTab(name: "Main", nowItems: [a])]), save: { saved.append($0) })
+        store.deleteItem(itemID: a.id, lane: .now, tabIndex: 0)
+        store.undo()
+        #expect(saved.count == 2)
+        #expect(saved.last?.tabs[0].nowItems == [a])
+        store.redo()
+        #expect(saved.count == 3)
+        #expect(saved.last?.tabs[0].nowItems == [])
+    }
+
+    @Test func undoShortcutsLeaveTextFieldsAlone() {
+        #expect(!TodoStore.shortcutFires(.undo, hasCommandModifier: true, isEditingText: true))
+        #expect(!TodoStore.shortcutFires(.redo, hasCommandModifier: true, isEditingText: true))
+        #expect(TodoStore.shortcutFires(.undo, hasCommandModifier: true, isEditingText: false))
+        let store = makeStore(now: [a])
+        store.deleteItem(itemID: a.id, lane: .now, tabIndex: 0)
+        #expect(store.perform(.undo))
+        #expect(store.items(in: .now, tabIndex: 0) == [a])
+        #expect(store.perform(.redo))
+        #expect(store.items(in: .now, tabIndex: 0) == [])
+    }
 }
 
 @MainActor
@@ -612,7 +750,7 @@ struct ShortcutConflictTests {
 
     @Test func rejectsComboOfFixedShortcuts() {
         let (recorder, store) = makeRecorder()
-        let fixed: [ShortcutAction] = [.newItem, .closePanel, .switchLaneFocus, .edit, .moveSelectionUp, .switchTab3, .copyMarkdown]
+        let fixed: [ShortcutAction] = [.newItem, .closePanel, .switchLaneFocus, .edit, .moveSelectionUp, .switchTab3, .copyMarkdown, .undo, .redo]
         for action in fixed {
             recorder.record(action.defaultCombo, for: .newTab)
             #expect(store.combo(for: .newTab) == ShortcutAction.newTab.defaultCombo)

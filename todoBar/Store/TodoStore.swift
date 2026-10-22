@@ -181,7 +181,9 @@ final class TodoStore: ObservableObject {
     }
 
     /// Drops any entry in progress unsaved — after a load, they belong to the data that was replaced.
+    /// An open delete-tab dialog counts as Cancel, so it can't come back on the next open.
     private func resetEntryState() {
+        tabPendingDeleteID = nil
         clearSelection()
         editingItemID = nil
         discardNewRow()

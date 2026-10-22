@@ -444,6 +444,18 @@ struct TodoStoreTests {
         #expect(store.renamingTabID == nil)
     }
 
+    @Test func closingPanelCancelsDeleteTabDialog() {
+        let store = makeStore(now: [a])
+        store.addTab()
+        store.cancelRenameTab()
+        store.setActiveTab(index: 0)
+        #expect(store.perform(.deleteTab))
+        #expect(store.tabPendingDeleteID != nil)
+        store.resetForPanelClose()
+        #expect(store.tabPendingDeleteID == nil)
+        #expect(store.data.tabs.count == 2)
+    }
+
     @Test func loadDropsOpenEntriesUnsaved() {
         let store = makeStore(now: [a])
         store.startNewRow(in: .now, afterID: nil)

@@ -100,7 +100,9 @@ Lightweight and simple is the top priority.
     when singular). In the confirmation dialog Delete is
     the default button: Return confirms, Esc cancels. Those keys belong to
     the dialog only (never reach the panel's shortcuts), and the panel
-    stays open after either choice. The last remaining tab cannot be
+    stays open after either choice. If the panel closes while the dialog is
+    open (outside click, hotkey, icon), that counts as Cancel: the dialog
+    is dismissed and doesn't come back on the next open. The last remaining tab cannot be
     deleted (Delete is disabled).
   - An empty name on commit is not allowed: revert to the previous name.
   - Switching tabs clears the selection, cancels any inline edit or

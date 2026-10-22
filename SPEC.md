@@ -44,6 +44,13 @@ Lightweight and simple is the top priority.
     scroll inside the panel.
   - The top edge stays anchored under the menu bar icon; only the bottom
     edge moves.
+  - When a lane scrolls, the row being typed in stays visible: opening a
+    new row (Enter, "Add to…", or empty space) wherever it's inserted, each
+    next row in continuous entry, and an item edit (E). If an edited row
+    wraps taller than the lane, the caret's line stays visible. Keyboard
+    selection scrolls the selected row into view. Scrolling is the minimum
+    needed (not always to the bottom), never moves keyboard focus, and
+    causes no "Publishing changes from within view updates" warnings.
   - Keep the native List; its content height is measured (not a hand-rolled
     list for intrinsic sizing). Resizing must not cause "Publishing changes
     from within view updates" warnings or move keyboard focus.

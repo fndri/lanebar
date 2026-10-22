@@ -4,6 +4,8 @@ import SwiftUI
 /// Placed behind a List: reports the exact height of its rows, read from the backing
 /// NSTableView (bottom edge of the last row). Measuring the rows from SwiftUI instead — an
 /// onGeometryChange on each row — made text fields inside List cells lose keyboard focus.
+/// It also keeps the row being typed in scrolled into view, since it already re-runs after every
+/// row change and layout.
 struct TableContentHeightReader: NSViewRepresentable {
     let onChange: (CGFloat) -> Void
 
@@ -19,9 +21,14 @@ struct TableContentHeightReader: NSViewRepresentable {
         private weak var table: NSTableView?
         private var lastHeight: CGFloat?
         private var measureScheduled = false
+        private var firstResponderObservation: NSKeyValueObservation?
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
+            // Focus landing in a new row or item edit needs a pass even when no row changed size.
+            firstResponderObservation = window?.observe(\.firstResponder) { [weak self] _, _ in
+                MainActor.assumeIsolated { self?.scheduleMeasure() }
+            }
             scheduleMeasure()
         }
 
@@ -45,9 +52,26 @@ struct TableContentHeightReader: NSViewRepresentable {
             guard let table = table ?? attachToTable() else { return }
             let rowCount = table.numberOfRows
             let height = rowCount > 0 ? table.rect(ofRow: rowCount - 1).maxY : 0
-            guard height != lastHeight else { return }
-            lastHeight = height
-            onChange?(height)
+            if height != lastHeight {
+                lastHeight = height
+                onChange?(height)
+            }
+            keepEditedRowVisible(in: table)
+        }
+
+        /// While a text field in this table has focus, scrolls the least needed to show its row —
+        /// or, for a row taller than the lane, the caret's line. Plain AppKit scrolling: no SwiftUI
+        /// state is written and focus doesn't move.
+        private func keepEditedRowVisible(in table: NSTableView) {
+            guard let window, let editor = window.firstResponder as? NSTextView, editor.isDescendant(of: table) else { return }
+            let row = table.row(for: editor)
+            guard row >= 0 else { return }
+            var target = table.rect(ofRow: row)
+            if target.height > table.visibleRect.height {
+                let caret = editor.firstRect(forCharacterRange: editor.selectedRange(), actualRange: nil)
+                target = table.convert(window.convertFromScreen(caret), from: nil)
+            }
+            table.scrollToVisible(target)
         }
 
         /// Finds the List's table (its scroll view sits exactly where this background view does) and

@@ -33,6 +33,8 @@ enum PersistenceManager {
 
     static func load(from directory: URL = defaultDirectory) -> LoadResult {
         ensureDirectoryExists(directory)
+        // Files saved by older versions were readable by other accounts.
+        removeGroupAndOtherAccess(fileURL(in: directory))
         let raw: Data
         do {
             raw = try read(fileURL(in: directory))
@@ -79,6 +81,8 @@ enum PersistenceManager {
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             let encoded = try encoder.encode(data)
             try encoded.write(to: fileURL(in: directory), options: .atomic)
+            // An atomic write is a new file each time, created with the default (world-readable) mode.
+            removeGroupAndOtherAccess(fileURL(in: directory))
         } catch {
             Logger.store.failure("failed to save data.json", error)
             throw error
@@ -89,6 +93,16 @@ enum PersistenceManager {
         if !FileManager.default.fileExists(atPath: directory.path) {
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         }
+        removeGroupAndOtherAccess(directory)
+    }
+
+    /// Owner-only, so other accounts on the Mac can't read the list: the folder ends up 0700 and
+    /// data.json 0600. Only group/other bits are removed — the owner's own bits are left as they are.
+    private static func removeGroupAndOtherAccess(_ url: URL) {
+        let fileManager = FileManager.default
+        guard let mode = (try? fileManager.attributesOfItem(atPath: url.path))?[.posixPermissions] as? Int,
+              mode & 0o077 != 0 else { return }
+        try? fileManager.setAttributes([.posixPermissions: mode & 0o700], ofItemAtPath: url.path)
     }
 
     private static func quarantineCorruptFile(in directory: URL) -> Bool {

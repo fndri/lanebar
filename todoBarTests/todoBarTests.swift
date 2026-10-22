@@ -1110,6 +1110,32 @@ struct PersistenceTests {
         #expect(store.activeTabIndex == 0)
     }
 
+    func mode(_ url: URL) throws -> Int {
+        try #require(FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int)
+    }
+
+    @Test func dataIsOwnerOnly() throws {
+        try PersistenceManager.save(.defaultData, to: directory)
+        #expect(try mode(directory) == 0o700)
+        #expect(try mode(dataFile) == 0o600)
+        // Every save writes a new file; it's owner-only too.
+        try PersistenceManager.save(.defaultData, to: directory)
+        #expect(try mode(dataFile) == 0o600)
+        // A fresh start (missing file) as well.
+        try FileManager.default.removeItem(at: dataFile)
+        _ = PersistenceManager.load(from: directory)
+        #expect(try mode(dataFile) == 0o600)
+    }
+
+    @Test func loadTightensFilesFromOlderVersions() throws {
+        try PersistenceManager.save(.defaultData, to: directory)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: dataFile.path)
+        _ = PersistenceManager.load(from: directory)
+        #expect(try mode(directory) == 0o700)
+        #expect(try mode(dataFile) == 0o600)
+    }
+
     @Test func failedSaveIsReportedAndRetryWritesTheData() throws {
         let item = TodoItem(text: "a")
         let data = AppData(tabs: [TodoTab(name: "Main", nowItems: [item])])

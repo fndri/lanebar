@@ -300,6 +300,8 @@ There is no always-visible input field. Instead:
 ## Storage
 - A single file: ~/Library/Application Support/todoBar/data.json.
   Save immediately on every change.
+- Owner-only: the data folder is 0700 and data.json 0600 (files from older
+  versions are tightened on launch).
 - The last active tab index is persisted too — the one piece of UI state
   worth remembering across restarts.
 - Loading data.json:

@@ -81,10 +81,10 @@ struct LaneView: View {
         // Only the focused lane is in its color; the other is neutral grey (dimming the amber made it brown).
         return HStack(spacing: Theme.laneHeaderSpacing) {
             Text(title.uppercased())
-                .font(.system(size: Theme.laneHeaderFontSize, weight: .semibold))
-                .foregroundStyle(isFocused ? laneColor : Theme.unfocusedHeaderLabel)
+                .font(.system(size: Theme.laneHeaderLabelFontSize, weight: .bold))
+                .foregroundStyle(isFocused ? laneColor : Theme.unfocusedHeaderLabel(for: colorScheme))
             Text("\(unfinishedCount)")
-                .font(.system(size: Theme.laneHeaderFontSize))
+                .font(.system(size: Theme.laneHeaderCountFontSize))
                 .foregroundStyle(isFocused ? laneColor.opacity(Theme.laneHeaderCountOpacity) : Theme.unfocusedHeaderDetail)
             Rectangle()
                 .fill(isFocused ? laneColor : Theme.unfocusedHeaderDetail)

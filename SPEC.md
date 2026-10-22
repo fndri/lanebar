@@ -60,8 +60,8 @@ Lightweight and simple is the top priority.
 - Lane colors (used only for the lane header label, its count, the header
   hairline, and the lane's "+" icons — item text always stays the primary
   label color):
-  - Now: #8A5300 in light mode, #E8A33D in dark mode.
-  - Next: #4B4F9A in light mode, #9EA2D9 in dark mode.
+  - Now: #D17A00 in light mode, #E8A33D in dark mode.
+  - Next: #5B5BD6 in light mode, #9EA2D9 in dark mode.
 
 ## Structure
 - Up to 4 tabs (folders). Adding is disabled when there are 4.
@@ -97,12 +97,13 @@ Lightweight and simple is the top priority.
 - Completed items are just shown as checked. No automatic deletion.
 
 ## Lane header
-- "NOW" / "NEXT" in caps, 12pt semibold, lane color, followed by the count of
-  unfinished items (12pt, lane color at ~60% opacity), then a 1pt hairline
+- "NOW" / "NEXT" in caps, 13pt bold, lane color, followed by the count of
+  unfinished items (12pt regular, lane color at ~60% opacity), then a 1pt hairline
   in the lane color extending to the right edge.
 - Only the focused lane's header is in its lane color. The other lane's
-  label is secondaryLabelColor and its count and hairline one step lighter,
-  tertiaryLabelColor, so it stays readable (not a
+  label is labelColor at ~65% opacity in light mode (secondaryLabelColor in
+  dark mode) and its count and hairline one step lighter,
+  tertiaryLabelColor, so it stays clearly readable (not a
   dimmed lane color, which turned the amber brown). This is the only
   indicator of which lane Enter will add to.
 - Lanes are separated by spacing only (12pt above each lane header) — no

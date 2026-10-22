@@ -14,9 +14,9 @@ enum Theme {
         Color(red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255)
     }
 
-    private static let nowLight = hex(0x8A, 0x53, 0x00)
+    private static let nowLight = hex(0xD1, 0x7A, 0x00)
     private static let nowDark = hex(0xE8, 0xA3, 0x3D)
-    private static let nextLight = hex(0x4B, 0x4F, 0x9A)
+    private static let nextLight = hex(0x5B, 0x5B, 0xD6)
     private static let nextDark = hex(0x9E, 0xA2, 0xD9)
 
     // Panel
@@ -32,13 +32,17 @@ enum Theme {
     static let lightPanelTintOpacity: Double = 0.88
 
     // Lane header
-    static let laneHeaderFontSize: CGFloat = 12
+    static let laneHeaderLabelFontSize: CGFloat = 13
+    static let laneHeaderCountFontSize: CGFloat = 12
     static let laneHeaderSpacing: CGFloat = 6
     /// The only separation between lanes (and between the tab bar and the first lane).
     static let laneHeaderTopPadding: CGFloat = 12
     static let laneHeaderCountOpacity: Double = 0.6
-    /// Unfocused lane header: label in secondary grey, count and hairline one step lighter.
-    static let unfocusedHeaderLabel = Color(nsColor: .secondaryLabelColor)
+    /// Unfocused lane header: the label stays clearly readable (labelColor at 65% in light mode,
+    /// secondary grey in dark); count and hairline are one step lighter.
+    static func unfocusedHeaderLabel(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark ? Color(nsColor: .secondaryLabelColor) : Color(nsColor: .labelColor).opacity(0.65)
+    }
     static let unfocusedHeaderDetail = Color(nsColor: .tertiaryLabelColor)
     static let laneRowHorizontalInset: CGFloat = 8
     /// Horizontal padding a plain List already adds on each side of its rows.

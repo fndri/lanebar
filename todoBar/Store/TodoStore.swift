@@ -412,6 +412,8 @@ final class TodoStore: ObservableObject {
         guard data.tabs.count > 1, let idx = data.tabs.firstIndex(where: { $0.id == id }) else { return }
         data.tabs.remove(at: idx)
         if renamingTabID == id { renamingTabID = nil }
+        // A tab to the left going away shifts the open tab one place left; follow it.
+        if idx < data.activeTabIndex { data.activeTabIndex -= 1 }
         data.activeTabIndex = min(data.activeTabIndex, data.tabs.count - 1)
         resetUIStateForTabSwitch()
         persist()

@@ -737,6 +737,21 @@ struct TodoStoreTests {
         #expect(TabBarView.deleteMessage(itemCount: 1) == "This tab has 1 item. You can undo with ⌘Z.")
     }
 
+    @Test func deletingTabLeftOfOpenTabKeepsOpenTab() {
+        let store = makeStore()
+        store.addTab()
+        store.renameTab(id: store.data.tabs[1].id, newName: "B")
+        store.addTab()
+        store.renameTab(id: store.data.tabs[2].id, newName: "C")
+        store.setActiveTab(index: 1)
+
+        store.requestDeleteTab(id: store.data.tabs[0].id)
+        #expect(store.data.tabs[store.activeTabIndex].name == "B")
+        // Deleting one to the right leaves it alone too.
+        store.requestDeleteTab(id: store.data.tabs[1].id)
+        #expect(store.data.tabs[store.activeTabIndex].name == "B")
+    }
+
     @Test func contextMenuDeleteFollowsSameRules() {
         let store = makeStore(now: [a])
         let main = store.data.tabs[0].id

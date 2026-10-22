@@ -1,3 +1,4 @@
+import os
 import AppKit
 import Testing
 @testable import todoBar
@@ -1281,5 +1282,24 @@ struct MarkdownExportTests {
 
     @Test func emptyLanesKeepTheirHeadings() {
         #expect(MarkdownExporter.markdown(for: TodoTab(name: "Empty")) == "## Now\n\n## Next")
+    }
+}
+
+@MainActor
+struct LogPrivacyTests {
+    @Test func releaseErrorTextHasNoPathOrContents() throws {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let missing = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/todoBarTests-missing-\(UUID().uuidString)/data.json")
+        let readError = try #require(throws: (any Error).self) { try Data(contentsOf: missing) }
+        // The full error does carry the path — which is why Release doesn't log it.
+        #expect("\(readError)".contains(home))
+        #expect(Logger.releaseDescription(of: readError) == "NSCocoaErrorDomain 260")
+
+        struct T: Decodable { let text: Int }
+        let decodeError = try #require(throws: (any Error).self) {
+            try JSONDecoder().decode(T.self, from: Data(#"{"text": "Buy ring for Sam"}"#.utf8))
+        }
+        #expect(!Logger.releaseDescription(of: decodeError).contains("Sam"))
     }
 }

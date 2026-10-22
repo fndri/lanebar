@@ -26,6 +26,9 @@ The only external dependency is KeyboardShortcuts. Do not add any other packages
 - Logging: use os.Logger via `Logger.input` / `Logger.focus` / `Logger.store`
   (todoBar/Utilities/Log.swift; subsystem = bundle id, `com.todo.todoBar.dev` in Debug). No print().
   Mark dynamic values `privacy: .public` or they show as <private>.
+  Log errors with `Logger.<category>.failure("what failed", error)`: the full error in
+  Debug, only its domain and code in Release (a full error can carry the user's home path).
+  Never log todo text or keystrokes as `.public`.
   When you need me to reproduce something, run
   `log stream --predicate 'subsystem == "com.todo.todoBar.dev"' --level debug` yourself,
   tell me exactly what to do, and read the output directly.

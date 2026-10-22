@@ -41,14 +41,14 @@ enum PersistenceManager {
             try? save(fresh, to: directory)  // if this fails, the next change's save reports it
             return .loaded(fresh)
         } catch {
-            Logger.store.error("failed to read data.json (\(error, privacy: .public)). Read-only until a retry succeeds.")
+            Logger.store.failure("failed to read data.json; read-only until a retry succeeds", error)
             return .unreadable
         }
 
         do {
             return .loaded(try JSONDecoder().decode(AppData.self, from: raw))
         } catch {
-            Logger.store.error("failed to decode data.json (\(error, privacy: .public)). Quarantining corrupt file and starting fresh.")
+            Logger.store.failure("failed to decode data.json; quarantining corrupt file and starting fresh", error)
             // Saving fresh data over a file we couldn't move aside would destroy it.
             guard quarantineCorruptFile(in: directory) else { return .unreadable }
             let fresh = AppData.defaultData
@@ -80,7 +80,7 @@ enum PersistenceManager {
             let encoded = try encoder.encode(data)
             try encoded.write(to: fileURL(in: directory), options: .atomic)
         } catch {
-            Logger.store.error("failed to save data.json: \(error, privacy: .public)")
+            Logger.store.failure("failed to save data.json", error)
             throw error
         }
     }
@@ -98,7 +98,7 @@ enum PersistenceManager {
             try FileManager.default.moveItem(at: fileURL(in: directory), to: quarantineURL)
             return true
         } catch {
-            Logger.store.error("failed to quarantine corrupt data.json: \(error, privacy: .public)")
+            Logger.store.failure("failed to quarantine corrupt data.json", error)
             return false
         }
     }

@@ -15,7 +15,7 @@ enum LaunchAtLogin {
                 try SMAppService.mainApp.unregister()
             }
         } catch {
-            Logger.store.error("failed to set Launch at Login: \(error, privacy: .public)")
+            Logger.store.failure("failed to set Launch at Login", error)
         }
     }
 }

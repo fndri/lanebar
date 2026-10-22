@@ -11,6 +11,7 @@ struct TodoRowView: View {
 
     @State private var isHovering = false
     @FocusState private var editorFocused: Bool
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         HStack(spacing: Theme.rowContentSpacing) {
@@ -64,7 +65,7 @@ struct TodoRowView: View {
     private var checkbox: some View {
         ZStack {
             RoundedRectangle(cornerRadius: Theme.checkboxCornerRadius, style: .continuous)
-                .fill(item.isDone ? Color.gray.opacity(Theme.checkboxFillOpacity) : Color.clear)
+                .fill(item.isDone ? Color.gray.opacity(Theme.checkboxFillOpacity(for: colorScheme)) : Color.clear)
             RoundedRectangle(cornerRadius: Theme.checkboxCornerRadius, style: .continuous)
                 .strokeBorder(Color(nsColor: .tertiaryLabelColor), lineWidth: item.isDone ? 0 : Theme.checkboxStrokeWidth)
             if item.isDone {

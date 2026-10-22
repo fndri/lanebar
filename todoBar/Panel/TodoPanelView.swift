@@ -6,6 +6,7 @@ struct TodoPanelView: View {
     let onContentHeightChange: () -> Void
 
     @FocusState private var focusedList: Lane?
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         VStack(spacing: 0) {
@@ -14,14 +15,18 @@ struct TodoPanelView: View {
             LaneView(title: "Now", lane: .now, tabIndex: store.activeTabIndex, store: store, focus: $focusedList,
                      onContentHeightChange: onContentHeightChange)
 
-            Divider()
-
             LaneView(title: "Next", lane: .next, tabIndex: store.activeTabIndex, store: store, focus: $focusedList,
                      onContentHeightChange: onContentHeightChange)
         }
+        .padding(.bottom, Theme.panelBottomPadding)
         .frame(width: Theme.panelWidth)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(VisualEffectBackground(material: .popover))
+        .background {
+            VisualEffectBackground(material: .popover)
+            if colorScheme == .light {
+                Theme.lightPanelTint.opacity(Theme.lightPanelTintOpacity)
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: Theme.panelCornerRadius, style: .continuous))
         .onReceive(NotificationCenter.default.publisher(for: .todoPanelDidOpen)) { _ in
             store.clearSelection()

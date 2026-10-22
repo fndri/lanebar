@@ -30,7 +30,9 @@ Lightweight and simple is the top priority.
   for what Enter does from this state.
 - Background: an NSVisualEffectView using the popover material (behind-window
   blending), so it follows the light/dark appearance (the system's, unless
-  set to Light or Dark in Settings).
+  set to Light or Dark in Settings). In light mode it has a ~88% white tint
+  on top, so it reads as clearly light on any wallpaper and the lane colors
+  aren't washed out. Dark mode is the plain material.
 
 ## Visual design
 - All colors and sizes live in one file, Theme.swift, so they can be tweaked
@@ -98,16 +100,20 @@ Lightweight and simple is the top priority.
 - "NOW" / "NEXT" in caps, 12pt semibold, lane color, followed by the count of
   unfinished items (12pt, lane color at ~60% opacity), then a 1pt hairline
   in the lane color extending to the right edge.
-- The focused lane's header is shown at full opacity; the other lane's
-  header (label, count, and hairline together) is at ~50% opacity. This is
-  the only indicator of which lane Enter will add to.
+- Only the focused lane's header is in its lane color. The other lane's
+  label is secondary grey and its count and hairline tertiary grey (not a
+  dimmed lane color, which turned the amber brown). This is the only
+  indicator of which lane Enter will add to.
+- Lanes are separated by spacing only (12pt above each lane header) — no
+  divider line between them.
 
 ## Rows
 - Item text: 15pt regular, both lanes. Wraps, never truncates. No dividers
   between rows. Row minimum height 30pt.
 - Checkbox: rounded square, 16pt, 4pt corner radius, 1.5pt stroke in the
   system tertiary color when unchecked. Checked: filled with a neutral grey
-  (not the lane color) plus a checkmark.
+  (not the lane color) plus a checkmark; the fill is stronger in light mode
+  so it's clearly visible there too.
 - Completed item text: secondary color + strikethrough.
 - Selection: a subtle neutral rounded-rect fill (6pt radius), like a
   highlighted menu row. Never changes the text color.
@@ -131,7 +137,8 @@ There is no always-visible input field. Instead:
 - On panel open: nothing is selected, focused lane is Now, so New Item adds
   to the bottom of Now. Tab still switches the focused lane.
 - Clicking empty space in a lane below its last item → new row at the
-  bottom of that lane.
+  bottom of that lane. That space is one row high (an invisible strip
+  under the last item), no taller.
 - Continuous entry: New Item on a new row that has text saves it and
   immediately opens another new row directly below it, still in edit mode.
   New Item on an EMPTY new row ends entry, removes that empty row, and

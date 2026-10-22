@@ -73,24 +73,23 @@ struct LaneView: View {
                 }
             }
         }
-        .padding(.bottom, Theme.laneBottomPadding)
     }
 
     private var header: some View {
         let items = store.items(in: lane, tabIndex: tabIndex)
         let unfinishedCount = items.filter { !$0.isDone }.count
+        // Only the focused lane is in its color; the other is neutral grey (dimming the amber made it brown).
         return HStack(spacing: Theme.laneHeaderSpacing) {
             Text(title.uppercased())
                 .font(.system(size: Theme.laneHeaderFontSize, weight: .semibold))
-                .foregroundStyle(laneColor)
+                .foregroundStyle(isFocused ? AnyShapeStyle(laneColor) : AnyShapeStyle(.secondary))
             Text("\(unfinishedCount)")
                 .font(.system(size: Theme.laneHeaderFontSize))
-                .foregroundStyle(laneColor.opacity(Theme.laneHeaderCountOpacity))
+                .foregroundStyle(isFocused ? AnyShapeStyle(laneColor.opacity(Theme.laneHeaderCountOpacity)) : AnyShapeStyle(.tertiary))
             Rectangle()
-                .fill(laneColor)
+                .fill(isFocused ? AnyShapeStyle(laneColor) : AnyShapeStyle(.tertiary))
                 .frame(height: 1)
         }
-        .opacity(isFocused ? 1.0 : Theme.unfocusedLaneOpacity)
     }
 
     @ViewBuilder

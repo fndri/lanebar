@@ -25,18 +25,22 @@ enum Theme {
     static let panelMaxScreenFraction: CGFloat = 0.7
     static let panelPadding: CGFloat = 12
     static let panelCornerRadius: CGFloat = 12
+    static let panelBottomPadding: CGFloat = 8
+    /// Light mode only: laid over the translucent material so a dark wallpaper can't turn the
+    /// panel muddy grey and wash out the lane colors.
+    static let lightPanelTint = Color.white
+    static let lightPanelTintOpacity: Double = 0.88
 
     // Lane header
     static let laneHeaderFontSize: CGFloat = 12
     static let laneHeaderSpacing: CGFloat = 6
-    static let laneHeaderTopPadding: CGFloat = 10
+    /// The only separation between lanes (and between the tab bar and the first lane).
+    static let laneHeaderTopPadding: CGFloat = 12
     static let laneHeaderCountOpacity: Double = 0.6
-    static let unfocusedLaneOpacity: Double = 0.5
-    static let laneBottomPadding: CGFloat = 8
     static let laneRowHorizontalInset: CGFloat = 8
     /// Horizontal padding a plain List already adds on each side of its rows.
     static let listBuiltInRowInset: CGFloat = 8
-    static let laneTrailingTapMinHeight: CGFloat = 60
+    static let laneTrailingTapMinHeight: CGFloat = 30
 
     // Rows
     static let rowMinHeight: CGFloat = 30
@@ -49,7 +53,10 @@ enum Theme {
     static let checkboxSize: CGFloat = 16
     static let checkboxCornerRadius: CGFloat = 4
     static let checkboxStrokeWidth: CGFloat = 1.5
-    static let checkboxFillOpacity: Double = 0.3
+    /// Checked fill (neutral grey): stronger in light mode, where 0.3 all but vanished on white.
+    static func checkboxFillOpacity(for colorScheme: ColorScheme) -> Double {
+        colorScheme == .dark ? 0.3 : 0.5
+    }
     static let checkmarkFontSize: CGFloat = 9
 
     // Selection

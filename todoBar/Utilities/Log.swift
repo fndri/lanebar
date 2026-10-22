@@ -2,7 +2,7 @@ import Foundation
 import os
 
 extension Logger {
-    private static let subsystem = Bundle.main.bundleIdentifier ?? "com.todo.todoBar"
+    private static let subsystem = Bundle.main.bundleIdentifier ?? "io.github.jinyoo1021.todoBar"
 
     static let input = Logger(subsystem: subsystem, category: "input")
     static let focus = Logger(subsystem: subsystem, category: "focus")

@@ -44,6 +44,13 @@ The only external dependency is KeyboardShortcuts. Do not add any other packages
 - One kind of change at a time: don't mix visual changes with behavior changes
   in the same step.
 
+## Installing my real copy
+- `scripts/install.sh` (run by me, never by Claude) builds Release into build/,
+  quits the running todoBar, replaces only /Applications/todoBar.app and relaunches it.
+- It refuses to run with uncommitted changes, so the installed app always matches a commit.
+  If the build fails, the installed app is left untouched.
+- To update: commit, then run `scripts/install.sh` from any directory.
+
 ## Spec
 The full product spec is in SPEC.md. Follow it, and do not add features that are not in it.
 
@@ -53,3 +60,8 @@ The full product spec is in SPEC.md. Follow it, and do not add features that are
     (signing, notarization, Gatekeeper/quarantine).
   - Avoid postinstall scripts where possible.
   - Publish with npm provenance.
+- Right before public release: a local update check in the right-click menu.
+  - Embed only the commit hash in the binary, never an absolute path.
+  - install.sh stores the repo path in the app's preferences.
+  - The menu compares that repo's latest main commit with the embedded hash and
+    offers "Update available — Install", which runs install.sh detached.

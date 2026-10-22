@@ -80,10 +80,7 @@ final class TodoStore: ObservableObject {
 
     func items(in lane: Lane, tabIndex: Int) -> [TodoItem] {
         guard data.tabs.indices.contains(tabIndex) else { return [] }
-        switch lane {
-        case .now: return data.tabs[tabIndex].nowItems
-        case .next: return data.tabs[tabIndex].nextItems
-        }
+        return data.tabs[tabIndex][lane]
     }
 
     func selectedID(in lane: Lane) -> UUID? {
@@ -192,46 +189,25 @@ final class TodoStore: ObservableObject {
 
     private func insertItem(_ item: TodoItem, in lane: Lane, tabIndex: Int, afterID: UUID?) {
         guard data.tabs.indices.contains(tabIndex) else { return }
-        switch lane {
-        case .now:
-            if let afterID, let idx = data.tabs[tabIndex].nowItems.firstIndex(where: { $0.id == afterID }) {
-                data.tabs[tabIndex].nowItems.insert(item, at: idx + 1)
-            } else {
-                data.tabs[tabIndex].nowItems.append(item)
-            }
-        case .next:
-            if let afterID, let idx = data.tabs[tabIndex].nextItems.firstIndex(where: { $0.id == afterID }) {
-                data.tabs[tabIndex].nextItems.insert(item, at: idx + 1)
-            } else {
-                data.tabs[tabIndex].nextItems.append(item)
-            }
+        if let afterID, let idx = data.tabs[tabIndex][lane].firstIndex(where: { $0.id == afterID }) {
+            data.tabs[tabIndex][lane].insert(item, at: idx + 1)
+        } else {
+            data.tabs[tabIndex][lane].append(item)
         }
         persist()
     }
 
     func toggleComplete(itemID: UUID, lane: Lane, tabIndex: Int) {
         guard data.tabs.indices.contains(tabIndex) else { return }
-        switch lane {
-        case .now:
-            if let i = data.tabs[tabIndex].nowItems.firstIndex(where: { $0.id == itemID }) {
-                data.tabs[tabIndex].nowItems[i].isDone.toggle()
-            }
-        case .next:
-            if let i = data.tabs[tabIndex].nextItems.firstIndex(where: { $0.id == itemID }) {
-                data.tabs[tabIndex].nextItems[i].isDone.toggle()
-            }
+        if let i = data.tabs[tabIndex][lane].firstIndex(where: { $0.id == itemID }) {
+            data.tabs[tabIndex][lane][i].isDone.toggle()
         }
         persist()
     }
 
     func deleteItem(itemID: UUID, lane: Lane, tabIndex: Int) {
         guard data.tabs.indices.contains(tabIndex) else { return }
-        switch lane {
-        case .now:
-            data.tabs[tabIndex].nowItems.removeAll { $0.id == itemID }
-        case .next:
-            data.tabs[tabIndex].nextItems.removeAll { $0.id == itemID }
-        }
+        data.tabs[tabIndex][lane].removeAll { $0.id == itemID }
         persist()
     }
 
@@ -263,15 +239,8 @@ final class TodoStore: ObservableObject {
     func updateItemText(itemID: UUID, newText: String, lane: Lane, tabIndex: Int) {
         let trimmed = newText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, data.tabs.indices.contains(tabIndex) else { return }
-        switch lane {
-        case .now:
-            if let i = data.tabs[tabIndex].nowItems.firstIndex(where: { $0.id == itemID }) {
-                data.tabs[tabIndex].nowItems[i].text = trimmed
-            }
-        case .next:
-            if let i = data.tabs[tabIndex].nextItems.firstIndex(where: { $0.id == itemID }) {
-                data.tabs[tabIndex].nextItems[i].text = trimmed
-            }
+        if let i = data.tabs[tabIndex][lane].firstIndex(where: { $0.id == itemID }) {
+            data.tabs[tabIndex][lane][i].text = trimmed
         }
         persist()
     }
@@ -327,36 +296,20 @@ final class TodoStore: ObservableObject {
     }
 
     func moveSelectedItem(in lane: Lane, tabIndex: Int, direction: Int) {
-        guard let id = selectedID(in: lane), data.tabs.indices.contains(tabIndex) else { return }
-        switch lane {
-        case .now:
-            guard let idx = data.tabs[tabIndex].nowItems.firstIndex(where: { $0.id == id }) else { return }
-            let newIndex = idx + direction
-            guard data.tabs[tabIndex].nowItems.indices.contains(newIndex) else { return }
-            data.tabs[tabIndex].nowItems.swapAt(idx, newIndex)
-        case .next:
-            guard let idx = data.tabs[tabIndex].nextItems.firstIndex(where: { $0.id == id }) else { return }
-            let newIndex = idx + direction
-            guard data.tabs[tabIndex].nextItems.indices.contains(newIndex) else { return }
-            data.tabs[tabIndex].nextItems.swapAt(idx, newIndex)
-        }
+        guard let id = selectedID(in: lane), data.tabs.indices.contains(tabIndex),
+              let idx = data.tabs[tabIndex][lane].firstIndex(where: { $0.id == id }),
+              data.tabs[tabIndex][lane].indices.contains(idx + direction) else { return }
+        data.tabs[tabIndex][lane].swapAt(idx, idx + direction)
         persist()
     }
 
     func moveSelectedToOtherLane(from lane: Lane, tabIndex: Int) {
-        guard let id = selectedID(in: lane), data.tabs.indices.contains(tabIndex) else { return }
+        guard let id = selectedID(in: lane), data.tabs.indices.contains(tabIndex),
+              let idx = data.tabs[tabIndex][lane].firstIndex(where: { $0.id == id }) else { return }
         let otherLane: Lane = lane == .now ? .next : .now
 
-        switch lane {
-        case .now:
-            guard let idx = data.tabs[tabIndex].nowItems.firstIndex(where: { $0.id == id }) else { return }
-            let item = data.tabs[tabIndex].nowItems.remove(at: idx)
-            data.tabs[tabIndex].nextItems.append(item)
-        case .next:
-            guard let idx = data.tabs[tabIndex].nextItems.firstIndex(where: { $0.id == id }) else { return }
-            let item = data.tabs[tabIndex].nextItems.remove(at: idx)
-            data.tabs[tabIndex].nowItems.append(item)
-        }
+        let item = data.tabs[tabIndex][lane].remove(at: idx)
+        data.tabs[tabIndex][otherLane].append(item)
         persist()
 
         setSelectedID(nil, in: lane)
@@ -478,12 +431,12 @@ final class TodoStore: ObservableObject {
         let newTab = new.tabs[tabIndex]
         // A tab that came back as a whole (undone delete) is shown without picking an item.
         guard let oldTab = old.tabs.first(where: { $0.id == newTab.id }) else { return (tabIndex, nil) }
-        let lanes: [(Lane, [TodoItem], [TodoItem])] = [(.now, newTab.nowItems, oldTab.nowItems), (.next, newTab.nextItems, oldTab.nextItems)]
-        for (lane, newItems, oldItems) in lanes {
-            if let item = newItems.first(where: { !oldItems.contains($0) }) { return (tabIndex, (lane, item.id)) }
+        let lanes: [Lane] = [.now, .next]
+        for lane in lanes {
+            if let item = newTab[lane].first(where: { !oldTab[lane].contains($0) }) { return (tabIndex, (lane, item.id)) }
         }
-        for (lane, newItems, oldItems) in lanes {
-            let moved = zip(newItems, oldItems).filter { $0.id != $1.id }.map(\.0.id)
+        for lane in lanes {
+            let moved = zip(newTab[lane], oldTab[lane]).filter { $0.id != $1.id }.map(\.0.id)
             if let id = moved.first(where: { $0 == selected }) ?? moved.first { return (tabIndex, (lane, id)) }
         }
         return (tabIndex, nil)

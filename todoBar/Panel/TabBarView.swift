@@ -27,7 +27,10 @@ struct TabBarView: View {
             "Delete \"\(store.data.tabs.first { $0.id == store.tabPendingDeleteID }?.name ?? "")\"?",
             isPresented: Binding(
                 get: { store.tabPendingDeleteID != nil },
-                set: { if !$0 { store.tabPendingDeleteID = nil } }
+                // SwiftUI calls this during the view update that dismisses the alert, after Delete,
+                // Cancel or closing the panel already cleared it; writing nil again would still publish
+                // (@Published fires on every set) and warn "Publishing changes from within view updates".
+                set: { if !$0, store.tabPendingDeleteID != nil { store.tabPendingDeleteID = nil } }
             )
         ) {
             Button("Delete", role: .destructive) {

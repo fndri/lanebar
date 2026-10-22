@@ -136,6 +136,10 @@ There is no always-visible input field. Instead:
 - Clicking anywhere else in the panel while a new row or an item edit is
   open first ends it: an empty new row is discarded, a new row with text is
   saved, an item edit is saved. (Esc and ↑/↓ still cancel instead.)
+- Committing an item edit with EMPTY text (Return or clicking elsewhere)
+  deletes the item. It is one undo step: ⌘Z brings the item back with its
+  original text. Esc and ↑/↓ still cancel the edit, keeping the original
+  text. (Tab rename is different: blank keeps the previous name.)
 - Then the click does its own action on the FIRST click — selects that item,
   switches the focused lane, or opens a new row there. Never a second click.
 - Every click in a lane sets the focused lane to that lane.

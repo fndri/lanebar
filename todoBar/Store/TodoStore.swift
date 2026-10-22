@@ -298,11 +298,17 @@ final class TodoStore: ObservableObject {
         editingItemID = id
     }
 
-    /// Focus left an item edit: it's saved (an empty edit keeps the old text).
+    /// Return or focus loss on an item edit: it's saved, and an empty edit deletes the item
+    /// (one undo step, so ⌘Z brings it back with its old text).
     func finishItemEdit(tabIndex: Int) {
         guard let id = editingItemID else { return }
         let lane: Lane = items(in: .now, tabIndex: tabIndex).contains { $0.id == id } ? .now : .next
-        updateItemText(itemID: id, newText: editText, lane: lane, tabIndex: tabIndex)
+        if editText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            deleteItem(itemID: id, lane: lane, tabIndex: tabIndex)
+            if selectedID(in: lane) == id { setSelectedID(nil, in: lane) }
+        } else {
+            updateItemText(itemID: id, newText: editText, lane: lane, tabIndex: tabIndex)
+        }
         editingItemID = nil
     }
 

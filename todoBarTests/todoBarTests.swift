@@ -611,6 +611,49 @@ struct TodoStoreTests {
         #expect(saved.last?.tabs[0].nowItems == [])
     }
 
+    @Test func committingEmptyItemEditDeletesItemAsOneUndoStep() {
+        var saves = 0
+        let store = TodoStore(data: AppData(tabs: [TodoTab(name: "Main", nowItems: [a, b])]), save: { _ in saves += 1 })
+        store.selectFromList(a.id, in: .now)
+        store.startEditingSelected(in: .now)
+        store.editText = "  "
+        store.finishItemEdit(tabIndex: 0)
+        #expect(store.items(in: .now, tabIndex: 0) == [b])
+        #expect(store.editingItemID == nil)
+        #expect(store.selectedNowID == nil)
+        #expect(saves == 1)
+
+        store.undo()
+        #expect(store.items(in: .now, tabIndex: 0) == [a, b])
+        #expect(store.selectedNowID == a.id)
+    }
+
+    @Test func cancellingItemEditKeepsOriginalText() {
+        let store = makeStore(now: [a])
+        store.selectFromList(a.id, in: .now)
+
+        // Esc
+        store.startEditingSelected(in: .now)
+        store.editText = ""
+        #expect(store.cancelCurrentEntry())
+        store.finishItemEdit(tabIndex: 0)  // the focus loss that follows does nothing
+        #expect(store.items(in: .now, tabIndex: 0) == [a])
+
+        // ↓
+        store.startEditingSelected(in: .now)
+        store.editText = ""
+        #expect(store.perform(.moveSelectionDown))
+        store.finishItemEdit(tabIndex: 0)
+        #expect(store.items(in: .now, tabIndex: 0) == [a])
+    }
+
+    @Test func blankTabRenameStillKeepsName() {
+        let store = makeStore()
+        store.addTab()
+        store.renameTab(id: store.data.tabs[1].id, newName: "  ")
+        #expect(store.data.tabs.map(\.name) == ["Main", "Untitled"])
+    }
+
     @Test func undoShortcutsLeaveTextFieldsAlone() {
         #expect(!TodoStore.shortcutFires(.undo, hasCommandModifier: true, isEditingText: true))
         #expect(!TodoStore.shortcutFires(.redo, hasCommandModifier: true, isEditingText: true))

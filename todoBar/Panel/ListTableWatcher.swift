@@ -1,22 +1,25 @@
 import AppKit
 import SwiftUI
 
-/// Placed behind a List: reports the exact height of its rows, read from the backing
-/// NSTableView (bottom edge of the last row). Measuring the rows from SwiftUI instead — an
-/// onGeometryChange on each row — made text fields inside List cells lose keyboard focus.
-/// It also keeps the row being typed in scrolled into view, since it already re-runs after every
-/// row change and layout.
-struct TableContentHeightReader: NSViewRepresentable {
+/// Placed behind a List, it watches the List's backing NSTableView and re-runs after every row
+/// change, layout pass and focus change. It has three jobs:
+/// 1. Reports the exact height of the rows (bottom edge of the last row), so the panel fits them.
+///    Measuring from SwiftUI instead — an onGeometryChange on each row — made text fields inside
+///    List cells lose keyboard focus.
+/// 2. Clears the opaque background the field editor gets inside a List cell, so a row being typed
+///    in looks like any other row.
+/// 3. Keeps the row being typed in scrolled into view (the caret's line for a very tall row).
+struct ListTableWatcher: NSViewRepresentable {
     let onChange: (CGFloat) -> Void
 
-    func makeNSView(context: Context) -> Reader { Reader() }
+    func makeNSView(context: Context) -> Watcher { Watcher() }
 
-    func updateNSView(_ reader: Reader, context: Context) {
-        reader.onChange = onChange
-        reader.scheduleMeasure()
+    func updateNSView(_ watcher: Watcher, context: Context) {
+        watcher.onChange = onChange
+        watcher.scheduleMeasure()
     }
 
-    final class Reader: NSView {
+    final class Watcher: NSView {
         var onChange: ((CGFloat) -> Void)?
         private weak var table: NSTableView?
         private var lastHeight: CGFloat?

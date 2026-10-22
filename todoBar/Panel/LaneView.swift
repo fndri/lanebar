@@ -55,7 +55,7 @@ struct LaneView: View {
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
-                .background(TableContentHeightReader { measuredContentHeight = $0 })
+                .background(ListTableWatcher { measuredContentHeight = $0 })
                 // Sized to its rows (the panel follows this ideal height); squeezed down to one row
                 // when the panel hits its maximum, and then the List scrolls.
                 .frame(

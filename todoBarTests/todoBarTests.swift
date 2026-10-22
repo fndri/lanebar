@@ -1262,3 +1262,24 @@ struct SettingsTabTests {
         #expect(tabs.selectedTabViewItemIndex == 0)
     }
 }
+
+@MainActor
+struct MarkdownExportTests {
+    @Test func tabExportsNowThenNextAsChecklists() {
+        let tab = TodoTab(name: "Main",
+                          nowItems: [TodoItem(text: "Write notes"), TodoItem(text: "Reply to Sam", isDone: true)],
+                          nextItems: [TodoItem(text: "Plan week")])
+        #expect(MarkdownExporter.markdown(for: tab) == """
+            ## Now
+            - [ ] Write notes
+            - [x] Reply to Sam
+
+            ## Next
+            - [ ] Plan week
+            """)
+    }
+
+    @Test func emptyLanesKeepTheirHeadings() {
+        #expect(MarkdownExporter.markdown(for: TodoTab(name: "Empty")) == "## Now\n\n## Next")
+    }
+}

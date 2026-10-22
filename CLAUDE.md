@@ -51,6 +51,13 @@ The only external dependency is KeyboardShortcuts. Do not add any other packages
   If the build fails, the installed app is left untouched.
 - To update: commit, then run `scripts/install.sh` from any directory.
 
+## data.json format
+- From now on the Release app holds my real data.
+- Any change to the data.json structure (renamed or removed fields, changed types)
+  must include a migration from the previous format, a bump of `AppData.version`,
+  and a test that loads an old-format file without losing anything.
+- Never ship a format change that makes an existing data.json fail to decode.
+
 ## Spec
 The full product spec is in SPEC.md. Follow it, and do not add features that are not in it.
 

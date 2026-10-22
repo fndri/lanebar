@@ -22,7 +22,7 @@ struct TodoPanelView: View {
         .frame(width: Theme.panelWidth)
         .frame(maxHeight: .infinity, alignment: .top)
         .background {
-            VisualEffectBackground(material: .popover)
+            VisualEffectBackground()
             if colorScheme == .light {
                 Theme.lightPanelTint.opacity(Theme.lightPanelTintOpacity)
             }

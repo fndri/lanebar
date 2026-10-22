@@ -1132,3 +1132,27 @@ struct SettingsPlacementTests {
         #expect(SettingsWindowController.origin(for: size, besidePanel: NSRect(x: 240, y: 500, width: 320, height: 375), in: narrow) == nil)
     }
 }
+
+@MainActor
+struct SettingsTabTests {
+    @Test func everyOpeningStartsOnGeneral() throws {
+        let controller = SettingsWindowController(shortcutStore: ShortcutStore(defaults: UserDefaults(suiteName: "todoBarTests.\(UUID().uuidString)")!))
+        let window = try #require(controller.window)
+        let tabs = try #require(window.contentViewController as? NSTabViewController)
+        defer { window.close() }
+
+        tabs.selectedTabViewItemIndex = 1
+        controller.show(besidePanel: nil)
+        #expect(tabs.selectedTabViewItemIndex == 0)
+
+        // Already open: choosing Settings… again doesn't yank it off the tab in use.
+        tabs.selectedTabViewItemIndex = 1
+        controller.show(besidePanel: nil)
+        #expect(tabs.selectedTabViewItemIndex == 1)
+
+        // Closed and reopened: back to General.
+        window.close()
+        controller.show(besidePanel: nil)
+        #expect(tabs.selectedTabViewItemIndex == 0)
+    }
+}

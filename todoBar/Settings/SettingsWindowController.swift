@@ -19,10 +19,14 @@ final class SettingsWindowController: NSWindowController {
         self.init(window: window)
     }
 
-    /// Shows Settings. When it isn't already on screen and the panel is open, it's placed beside the
-    /// panel so the two don't overlap (the panel stays open while Settings is used).
+    /// Shows Settings, on the General tab unless it's already on screen. When it isn't on screen and the
+    /// panel is open, it's placed beside the panel so the two don't overlap (the panel stays open).
     func show(besidePanel panelFrame: NSRect?) {
         guard let window else { return }
+        // Every opening starts on General; the last tab isn't remembered.
+        if !window.isVisible {
+            (window.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = 0
+        }
         // The tab's content size is applied lazily; settle it so the size used below is the real one.
         window.layoutIfNeeded()
         if !window.isVisible, let panelFrame, let screen = window.screen ?? NSScreen.main,

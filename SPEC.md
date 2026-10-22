@@ -93,7 +93,10 @@ Lightweight and simple is the top priority.
     nothing at all (the panel stays open). Only in the panel: ⌘W in the
     Settings window still closes Settings.
   - Deleting a tab that has items asks for confirmation first; deleting an
-    empty tab needs no confirmation. The last remaining tab cannot be
+    empty tab needs no confirmation. In the confirmation dialog Delete is
+    the default button: Return confirms, Esc cancels. Those keys belong to
+    the dialog only (never reach the panel's shortcuts), and the panel
+    stays open after either choice. The last remaining tab cannot be
     deleted (Delete is disabled).
   - An empty name on commit is not allowed: revert to the previous name.
   - Switching tabs clears the selection, cancels any inline edit or

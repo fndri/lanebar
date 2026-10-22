@@ -36,6 +36,9 @@ struct TabBarView: View {
                 }
                 store.tabPendingDeleteID = nil
             }
+            // A destructive button isn't the default on its own; Return should confirm.
+            // The alert is a sheet with its own window, so the panel's key monitor never sees these keys.
+            .keyboardShortcut(.defaultAction)
             Button("Cancel", role: .cancel) {
                 store.tabPendingDeleteID = nil
             }

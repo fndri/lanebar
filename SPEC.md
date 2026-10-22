@@ -86,6 +86,12 @@ Lightweight and simple is the top priority.
     every single click). Renaming is inline; Enter commits, Esc cancels
     (same rule as item editing: Esc while renaming must not close the panel).
     Clicking elsewhere also cancels (keeps the previous name).
+  - Delete Tab (⌘W) does the same as "Delete" in the tab context menu,
+    on the current tab. Like any click elsewhere, it first ends an open new
+    row (saved if it has text, discarded if empty) or item edit (saved),
+    and a rename keeps the old name. On the last remaining tab ⌘W does
+    nothing at all (the panel stays open). Only in the panel: ⌘W in the
+    Settings window still closes Settings.
   - Deleting a tab that has items asks for confirmation first; deleting an
     empty tab needs no confirmation. The last remaining tab cannot be
     deleted (Delete is disabled).
@@ -194,6 +200,7 @@ There is no always-visible input field. Instead:
 - Delete*: ⌘⌫
 - Switch tab: ⌘1–⌘4
 - New tab*: ⌘T
+- Delete tab*: ⌘W (see "Structure"; undoable like the context menu Delete)
 - Undo / Redo: ⌘Z / ⇧⌘Z (see "Undo / Redo")
 - Copy current tab as Markdown: ⌘⇧C
   (format: "## Now" followed by - [ ] / - [x] items, then "## Next")
@@ -227,7 +234,7 @@ There is no always-visible input field. Instead:
   - Global: toggle panel
   - Items: new item, move selection up/down, switch lane focus, move to
     other lane, toggle complete, edit, delete, reorder up/down
-  - Tabs: ⌘1–⌘4, new tab
+  - Tabs: ⌘1–⌘4, new tab, delete tab
   - Other: undo, redo, copy as Markdown, close panel
 - Only the actions marked * under "Keyboard" are customizable. Every other
   shortcut is fixed: shown greyed out and read-only (no recorder, no clear

@@ -654,6 +654,99 @@ struct TodoStoreTests {
         #expect(store.data.tabs.map(\.name) == ["Main", "Untitled"])
     }
 
+    // MARK: - Delete tab (⌘W)
+
+    @Test func deleteTabShortcutDeletesEmptyTabAtOnceAndUndoes() {
+        let store = makeStore(now: [a])
+        store.addTab()
+        store.cancelRenameTab()
+        #expect(store.perform(.deleteTab))
+        #expect(store.data.tabs.count == 1)
+        #expect(store.tabPendingDeleteID == nil)
+        store.undo()
+        #expect(store.data.tabs.count == 2)
+        #expect(store.activeTabIndex == 1)
+    }
+
+    @Test func deleteTabShortcutAsksFirstForTabWithItems() {
+        let store = makeStore(now: [a], next: [b])
+        store.addTab()
+        store.cancelRenameTab()
+        store.setActiveTab(index: 0)
+        let main = store.data.tabs[0]
+        #expect(store.perform(.deleteTab))
+        #expect(store.tabPendingDeleteID == main.id)
+        #expect(store.data.tabs.count == 2)
+
+        // The alert's Delete:
+        store.deleteTab(id: main.id)
+        #expect(store.data.tabs.map(\.name) == ["Untitled"])
+        // One undo step brings the tab back with its items.
+        store.undo()
+        #expect(store.data.tabs[0] == main)
+    }
+
+    @Test func deleteTabShortcutDoesNothingOnLastTab() {
+        var saves = 0
+        let store = TodoStore(data: AppData(tabs: [TodoTab(name: "Main", nowItems: [a])]), save: { _ in saves += 1 })
+        store.startNewRow(in: .now, afterID: nil)
+        store.newRowText = "x"
+        // Swallowed (panel stays open), and the open row is left alone.
+        #expect(store.perform(.deleteTab))
+        #expect(store.data.tabs.count == 1)
+        #expect(store.tabPendingDeleteID == nil)
+        #expect(store.newRowLane == .now)
+        #expect(saves == 0)
+    }
+
+    @Test func deleteTabShortcutEndsOpenEntriesFirst() {
+        let store = makeStore(now: [a])
+        store.addTab()
+        store.cancelRenameTab()
+        store.setActiveTab(index: 0)
+
+        // A new row with text is saved, so the tab now has items and asks first.
+        store.startNewRow(in: .now, afterID: nil)
+        store.newRowText = "typed"
+        #expect(store.perform(.deleteTab))
+        #expect(store.newRowLane == nil)
+        #expect(store.items(in: .now, tabIndex: 0).map(\.text) == ["a", "typed"])
+        #expect(store.tabPendingDeleteID == store.data.tabs[0].id)
+        store.tabPendingDeleteID = nil
+
+        // An item edit is saved.
+        store.selectFromList(a.id, in: .now)
+        store.startEditingSelected(in: .now)
+        store.editText = "a2"
+        #expect(store.perform(.deleteTab))
+        #expect(store.editingItemID == nil)
+        #expect(store.items(in: .now, tabIndex: 0)[0].text == "a2")
+        store.tabPendingDeleteID = nil
+
+        // A rename keeps the old name, then the (empty) tab is deleted.
+        store.setActiveTab(index: 1)
+        store.startRenamingTab(id: store.data.tabs[1].id)
+        store.renameText = "Renamed"
+        #expect(store.perform(.deleteTab))
+        #expect(store.renamingTabID == nil)
+        #expect(store.data.tabs.map(\.name) == ["Main"])
+    }
+
+    @Test func contextMenuDeleteFollowsSameRules() {
+        let store = makeStore(now: [a])
+        let main = store.data.tabs[0].id
+        store.requestDeleteTab(id: main)
+        #expect(store.tabPendingDeleteID == nil)
+        #expect(store.data.tabs.count == 1)
+
+        store.addTab()
+        store.cancelRenameTab()
+        store.requestDeleteTab(id: main)
+        #expect(store.tabPendingDeleteID == main)
+        store.requestDeleteTab(id: store.data.tabs[1].id)
+        #expect(store.data.tabs.count == 1)
+    }
+
     @Test func undoShortcutsLeaveTextFieldsAlone() {
         #expect(!TodoStore.shortcutFires(.undo, hasCommandModifier: true, isEditingText: true))
         #expect(!TodoStore.shortcutFires(.redo, hasCommandModifier: true, isEditingText: true))
@@ -765,6 +858,21 @@ struct ShortcutMatchingTests {
         #expect(Array(onDisk.keys) == ["newTab"])
     }
 
+    @Test func deleteTabDefaultsToCommandWAndIsCustomizable() {
+        let (store, _) = makeStore()
+        let event = NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [.command], timestamp: 0, windowNumber: 0,
+            context: nil, characters: "w", charactersIgnoringModifiers: "w", isARepeat: false, keyCode: 13
+        )!
+        #expect(store.action(matching: event) == .deleteTab)
+        #expect(ShortcutAction.deleteTab.isCustomizable)
+        #expect(ShortcutAction.deleteTab.group == .tabs)
+        // Listed right after New Tab in Settings.
+        let tabs = ShortcutAction.allCases.filter { $0.group == .tabs }
+        #expect(tabs.firstIndex(of: .deleteTab) == tabs.firstIndex(of: .newTab)! + 1)
+        #expect(TodoStore.shortcutFires(.deleteTab, hasCommandModifier: true, isEditingText: true))
+    }
+
     @Test func newTabDefaultsToCommandT() {
         let (store, _) = makeStore()
         let event = NSEvent.keyEvent(
@@ -810,6 +918,16 @@ struct ShortcutConflictTests {
         // And the global toggle can't take an in-app combo.
         #expect(recorder.rejectsConflict(ShortcutAction.delete.defaultCombo, for: .globalToggle))
         #expect(recorder.flashingRow == .action(.delete))
+    }
+
+    @Test func deleteTabTakesPartInConflicts() {
+        let (recorder, store) = makeRecorder()
+        recorder.record(ShortcutAction.deleteTab.defaultCombo, for: .newTab)
+        #expect(store.combo(for: .newTab) == ShortcutAction.newTab.defaultCombo)
+        #expect(recorder.flashingRow == .action(.deleteTab))
+        recorder.record(ShortcutAction.edit.defaultCombo, for: .deleteTab)
+        #expect(store.combo(for: .deleteTab) == ShortcutAction.deleteTab.defaultCombo)
+        #expect(recorder.flashingRow == .action(.edit))
     }
 
     @Test func acceptsFreeComboAndOwnCombo() {

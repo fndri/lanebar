@@ -3,7 +3,6 @@ import SwiftUI
 struct TabBarView: View {
     @ObservedObject var store: TodoStore
 
-    @State private var tabPendingDelete: TodoTab?
     @FocusState private var renameFieldFocused: Bool
 
     var body: some View {
@@ -25,20 +24,20 @@ struct TabBarView: View {
         .padding(.horizontal, Theme.panelPadding)
         .padding(.top, Theme.panelPadding)
         .alert(
-            "Delete \"\(tabPendingDelete?.name ?? "")\"?",
+            "Delete \"\(store.data.tabs.first { $0.id == store.tabPendingDeleteID }?.name ?? "")\"?",
             isPresented: Binding(
-                get: { tabPendingDelete != nil },
-                set: { if !$0 { tabPendingDelete = nil } }
+                get: { store.tabPendingDeleteID != nil },
+                set: { if !$0 { store.tabPendingDeleteID = nil } }
             )
         ) {
             Button("Delete", role: .destructive) {
-                if let tab = tabPendingDelete {
-                    store.deleteTab(id: tab.id)
+                if let id = store.tabPendingDeleteID {
+                    store.deleteTab(id: id)
                 }
-                tabPendingDelete = nil
+                store.tabPendingDeleteID = nil
             }
             Button("Cancel", role: .cancel) {
-                tabPendingDelete = nil
+                store.tabPendingDeleteID = nil
             }
         } message: {
             Text("This tab has items. Deleting it cannot be undone.")
@@ -90,7 +89,7 @@ struct TabBarView: View {
                         store.startRenamingTab(id: tab.id)
                     }
                     Button("Delete") {
-                        requestDelete(tab)
+                        store.requestDeleteTab(id: tab.id)
                     }
                     .disabled(store.data.tabs.count <= 1)
                 }
@@ -101,14 +100,5 @@ struct TabBarView: View {
         .frame(maxWidth: .infinity)
         .background(isActive ? Color.primary.opacity(Theme.tabActiveFillOpacity) : Color.clear)
         .clipShape(RoundedRectangle(cornerRadius: Theme.selectionCornerRadius, style: .continuous))
-    }
-
-    private func requestDelete(_ tab: TodoTab) {
-        let hasItems = !tab.nowItems.isEmpty || !tab.nextItems.isEmpty
-        if hasItems {
-            tabPendingDelete = tab
-        } else {
-            store.deleteTab(id: tab.id)
-        }
     }
 }

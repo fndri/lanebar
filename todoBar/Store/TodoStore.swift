@@ -14,6 +14,8 @@ final class TodoStore: ObservableObject {
     @Published var selectedNextID: UUID?
     @Published var editingItemID: UUID?
     @Published var renamingTabID: UUID?
+    /// A tab with items waiting for the delete confirmation alert.
+    @Published var tabPendingDeleteID: UUID?
     @Published var newRowLane: Lane?
     @Published var newRowInsertAfterID: UUID?
     @Published var newRowText: String = ""
@@ -384,6 +386,28 @@ final class TodoStore: ObservableObject {
         renamingTabID = nil
     }
 
+    /// Context menu Delete and ⌘W: an empty tab goes at once, one with items waits for the
+    /// confirmation alert, and the last tab stays.
+    func requestDeleteTab(id: UUID) {
+        guard data.tabs.count > 1, let tab = data.tabs.first(where: { $0.id == id }) else { return }
+        if tab.nowItems.isEmpty && tab.nextItems.isEmpty {
+            deleteTab(id: id)
+        } else {
+            tabPendingDeleteID = id
+        }
+    }
+
+    /// ⌘W: like clicking elsewhere first (a new row with text or an item edit is saved, a
+    /// rename keeps the old name), then Delete on the current tab. Nothing at all on the last tab.
+    func deleteCurrentTab() {
+        guard data.tabs.count > 1 else { return }
+        let tabIndex = activeTabIndex
+        finishNewRow(tabIndex: tabIndex)
+        finishItemEdit(tabIndex: tabIndex)
+        cancelRenameTab()
+        requestDeleteTab(id: data.tabs[tabIndex].id)
+    }
+
     func deleteTab(id: UUID) {
         guard data.tabs.count > 1, let idx = data.tabs.firstIndex(where: { $0.id == id }) else { return }
         data.tabs.remove(at: idx)
@@ -530,6 +554,8 @@ final class TodoStore: ObservableObject {
             setActiveTab(index: 3)
         case .newTab:
             addTab()
+        case .deleteTab:
+            deleteCurrentTab()
         case .undo:
             undo()
         case .redo:

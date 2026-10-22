@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        Appearance.saved().apply()
 
         store = TodoStore()
         panelController = TodoPanelController(store: store, shortcutStore: shortcutStore)

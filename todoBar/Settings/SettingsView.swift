@@ -3,14 +3,23 @@ import KeyboardShortcuts
 
 struct GeneralSettingsView: View {
     @State private var launchAtLoginEnabled = LaunchAtLogin.isEnabled
+    @AppStorage(Appearance.defaultsKey) private var appearance: Appearance = .system
 
     var body: some View {
-        Toggle("Launch at Login", isOn: $launchAtLoginEnabled)
-            .onChange(of: launchAtLoginEnabled) { _, newValue in
-                LaunchAtLogin.setEnabled(newValue)
+        VStack(alignment: .leading, spacing: 16) {
+            Toggle("Launch at Login", isOn: $launchAtLoginEnabled)
+                .onChange(of: launchAtLoginEnabled) { _, newValue in
+                    LaunchAtLogin.setEnabled(newValue)
+                }
+            Picker("Appearance", selection: $appearance) {
+                ForEach(Appearance.allCases, id: \.self) { Text($0.title).tag($0) }
             }
-            .padding(20)
-            .frame(width: 440, alignment: .leading)
+            .pickerStyle(.segmented)
+            .fixedSize()
+            .onChange(of: appearance) { _, newValue in newValue.apply() }
+        }
+        .padding(20)
+        .frame(width: 440, alignment: .leading)
     }
 }
 

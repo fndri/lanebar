@@ -29,7 +29,8 @@ Lightweight and simple is the top priority.
   focused lane is Now, and no row is in edit mode — see "Adding items" below
   for what Enter does from this state.
 - Background: an NSVisualEffectView using the popover material (behind-window
-  blending), so it follows the system light/dark appearance.
+  blending), so it follows the light/dark appearance (the system's, unless
+  set to Light or Dark in Settings).
 
 ## Visual design
 - All colors and sizes live in one file, Theme.swift, so they can be tweaked
@@ -200,7 +201,10 @@ There is no always-visible input field. Instead:
 
 ## Settings window (Right click → Settings…, a separate regular window)
 - A standard macOS settings window with toolbar tabs:
-  - General (gearshape icon): a "Launch at Login" checkbox (via SMAppService).
+  - General (gearshape icon): a "Launch at Login" checkbox (via SMAppService),
+    and "Appearance": a segmented picker System / Light / Dark (default
+    System). It applies immediately to the panel and the Settings window
+    and is stored in UserDefaults.
   - Shortcuts (keyboard icon): the shortcut list, with a "Restore Defaults"
     button at the bottom.
 - Do not add any other settings.

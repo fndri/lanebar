@@ -963,3 +963,21 @@ struct PersistenceTests {
         #expect(store.data == loaded)
     }
 }
+
+@MainActor
+struct AppearanceTests {
+    @Test func savedChoiceDefaultsToSystem() {
+        let defaults = UserDefaults(suiteName: "todoBarTests.\(UUID().uuidString)")!
+        #expect(Appearance.saved(in: defaults) == .system)
+        defaults.set("dark", forKey: Appearance.defaultsKey)
+        #expect(Appearance.saved(in: defaults) == .dark)
+        defaults.set("sepia", forKey: Appearance.defaultsKey)
+        #expect(Appearance.saved(in: defaults) == .system)
+    }
+
+    @Test func choicesMapToAppKitAppearances() {
+        #expect(Appearance.system.nsAppearance == nil)
+        #expect(Appearance.light.nsAppearance?.name == .aqua)
+        #expect(Appearance.dark.nsAppearance?.name == .darkAqua)
+    }
+}

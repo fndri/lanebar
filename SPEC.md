@@ -60,8 +60,8 @@ Lightweight and simple is the top priority.
 - Lane colors (used only for the lane header label, its count, the header
   hairline, and the lane's "+" icons — item text always stays the primary
   label color):
-  - Now: #A86500 in light mode, #E8A33D in dark mode.
-  - Next: #6B6FA8 in light mode, #9EA2D9 in dark mode.
+  - Now: #8A5300 in light mode, #E8A33D in dark mode.
+  - Next: #4B4F9A in light mode, #9EA2D9 in dark mode.
 
 ## Structure
 - Up to 4 tabs (folders). Adding is disabled when there are 4.
@@ -101,7 +101,8 @@ Lightweight and simple is the top priority.
   unfinished items (12pt, lane color at ~60% opacity), then a 1pt hairline
   in the lane color extending to the right edge.
 - Only the focused lane's header is in its lane color. The other lane's
-  label is secondary grey and its count and hairline tertiary grey (not a
+  label is secondaryLabelColor and its count and hairline one step lighter,
+  tertiaryLabelColor, so it stays readable (not a
   dimmed lane color, which turned the amber brown). This is the only
   indicator of which lane Enter will add to.
 - Lanes are separated by spacing only (12pt above each lane header) — no
@@ -121,6 +122,11 @@ Lightweight and simple is the top priority.
   focused lane changes (Tab, clicking into the other lane, opening a new
   row there, ⌘M following the moved item), the lane being left loses its
   selection.
+- Text fields (new row, item edit) have no background, border or focus
+  ring: the text blends into the row, in both modes.
+- The new row looks like a normal row being typed into: the same
+  unchecked checkbox (not clickable), and its text starts at exactly the
+  same x as item text.
 - The delete ("×") button only shows on hover or while the row is selected.
 - Clicking anywhere on a row (not just the text) selects it; the checkbox and
   delete button keep their own separate click targets.

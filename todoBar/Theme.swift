@@ -14,9 +14,9 @@ enum Theme {
         Color(red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255)
     }
 
-    private static let nowLight = hex(0xA8, 0x65, 0x00)
+    private static let nowLight = hex(0x8A, 0x53, 0x00)
     private static let nowDark = hex(0xE8, 0xA3, 0x3D)
-    private static let nextLight = hex(0x6B, 0x6F, 0xA8)
+    private static let nextLight = hex(0x4B, 0x4F, 0x9A)
     private static let nextDark = hex(0x9E, 0xA2, 0xD9)
 
     // Panel
@@ -37,6 +37,9 @@ enum Theme {
     /// The only separation between lanes (and between the tab bar and the first lane).
     static let laneHeaderTopPadding: CGFloat = 12
     static let laneHeaderCountOpacity: Double = 0.6
+    /// Unfocused lane header: label in secondary grey, count and hairline one step lighter.
+    static let unfocusedHeaderLabel = Color(nsColor: .secondaryLabelColor)
+    static let unfocusedHeaderDetail = Color(nsColor: .tertiaryLabelColor)
     static let laneRowHorizontalInset: CGFloat = 8
     /// Horizontal padding a plain List already adds on each side of its rows.
     static let listBuiltInRowInset: CGFloat = 8

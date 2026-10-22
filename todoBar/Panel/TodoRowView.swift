@@ -11,18 +11,18 @@ struct TodoRowView: View {
 
     @State private var isHovering = false
     @FocusState private var editorFocused: Bool
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         HStack(spacing: Theme.rowContentSpacing) {
             Button(action: onToggle) {
-                checkbox
+                CheckboxView(isDone: item.isDone)
             }
             .buttonStyle(.plain)
 
             if isEditing {
                 TextField("", text: $editingText)
                     .textFieldStyle(.plain)
+                    .focusEffectDisabled()
                     .font(.system(size: Theme.itemFontSize))
                     .focused($editorFocused)
                     .onSubmit {
@@ -60,15 +60,20 @@ struct TodoRowView: View {
         .clipShape(RoundedRectangle(cornerRadius: Theme.selectionCornerRadius, style: .continuous))
         .onHover { hovering in isHovering = hovering }
     }
+}
 
-    @ViewBuilder
-    private var checkbox: some View {
+/// A row's checkbox; also drawn (unchecked, not clickable) on the new row so it looks like a row.
+struct CheckboxView: View {
+    let isDone: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: Theme.checkboxCornerRadius, style: .continuous)
-                .fill(item.isDone ? Color.gray.opacity(Theme.checkboxFillOpacity(for: colorScheme)) : Color.clear)
+                .fill(isDone ? Color.gray.opacity(Theme.checkboxFillOpacity(for: colorScheme)) : Color.clear)
             RoundedRectangle(cornerRadius: Theme.checkboxCornerRadius, style: .continuous)
-                .strokeBorder(Color(nsColor: .tertiaryLabelColor), lineWidth: item.isDone ? 0 : Theme.checkboxStrokeWidth)
-            if item.isDone {
+                .strokeBorder(Color(nsColor: .tertiaryLabelColor), lineWidth: isDone ? 0 : Theme.checkboxStrokeWidth)
+            if isDone {
                 Image(systemName: "checkmark")
                     .font(.system(size: Theme.checkmarkFontSize, weight: .bold))
                     .foregroundStyle(.secondary)

@@ -82,12 +82,12 @@ struct LaneView: View {
         return HStack(spacing: Theme.laneHeaderSpacing) {
             Text(title.uppercased())
                 .font(.system(size: Theme.laneHeaderFontSize, weight: .semibold))
-                .foregroundStyle(isFocused ? AnyShapeStyle(laneColor) : AnyShapeStyle(.secondary))
+                .foregroundStyle(isFocused ? laneColor : Theme.unfocusedHeaderLabel)
             Text("\(unfinishedCount)")
                 .font(.system(size: Theme.laneHeaderFontSize))
-                .foregroundStyle(isFocused ? AnyShapeStyle(laneColor.opacity(Theme.laneHeaderCountOpacity)) : AnyShapeStyle(.tertiary))
+                .foregroundStyle(isFocused ? laneColor.opacity(Theme.laneHeaderCountOpacity) : Theme.unfocusedHeaderDetail)
             Rectangle()
-                .fill(isFocused ? AnyShapeStyle(laneColor) : AnyShapeStyle(.tertiary))
+                .fill(isFocused ? laneColor : Theme.unfocusedHeaderDetail)
                 .frame(height: 1)
         }
     }

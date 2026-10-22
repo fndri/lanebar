@@ -27,7 +27,10 @@ struct TableContentHeightReader: NSViewRepresentable {
             super.viewDidMoveToWindow()
             // Focus landing in a new row or item edit needs a pass even when no row changed size.
             firstResponderObservation = window?.observe(\.firstResponder) { [weak self] _, _ in
-                MainActor.assumeIsolated { self?.scheduleMeasure() }
+                MainActor.assumeIsolated {
+                    self?.clearEditorBackground()
+                    self?.scheduleMeasure()
+                }
             }
             scheduleMeasure()
         }
@@ -56,7 +59,15 @@ struct TableContentHeightReader: NSViewRepresentable {
                 lastHeight = height
                 onChange?(height)
             }
+            clearEditorBackground()
             keepEditedRowVisible(in: table)
+        }
+
+        /// A text field being edited in a List cell gets an opaque editor background (white / black);
+        /// cleared so the row looks the same while typed in.
+        private func clearEditorBackground() {
+            guard let table, let editor = window?.firstResponder as? NSTextView, editor.isDescendant(of: table) else { return }
+            editor.drawsBackground = false
         }
 
         /// While a text field in this table has focus, scrolls the least needed to show its row —

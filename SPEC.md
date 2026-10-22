@@ -10,7 +10,8 @@ Lightweight and simple is the top priority.
 - Right click: an NSMenu with, in order:
   - Only after a load problem (see "Storage"), at the top with a separator
     below: "⚠︎ Couldn't load data — Retry" while data.json can't be read,
-    or, once, a disabled "Started a new list — old file kept as .corrupt".
+    or "⚠︎ Couldn't save — Retry" after a save failed, or, once, a
+    disabled "Started a new list — old file kept as .corrupt".
   - "Clear completed" — removes all completed items from both lanes of the
     current tab, no confirmation. Disabled when the current tab has no
     completed items.
@@ -304,6 +305,10 @@ There is no always-visible input field. Instead:
     right-click menu says so once. If it can't be renamed, it's treated as
     unreadable, so it is never overwritten.
   - No backups.
+- Saving: if writing data.json fails (disk full, permissions…), the change
+  stays in the panel and the right-click menu shows "⚠︎ Couldn't save —
+  Retry". Retry (or any later change) saves the current data again; the
+  item disappears once a save succeeds.
 
 ## Stages
 Do not build everything at once. Stop after each stage so I can run it in Xcode:

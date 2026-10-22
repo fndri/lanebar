@@ -52,6 +52,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             retryItem.target = self
             menu.addItem(retryItem)
             menu.addItem(.separator())
+        } else if store.saveFailed {
+            let retryItem = NSMenuItem(title: "⚠︎ Couldn't save — Retry", action: #selector(retrySave), keyEquivalent: "")
+            retryItem.target = self
+            menu.addItem(retryItem)
+            menu.addItem(.separator())
         } else if store.startedFreshFromCorrupt {
             let noticeItem = NSMenuItem(title: "Started a new list — old file kept as .corrupt", action: nil, keyEquivalent: "")
             noticeItem.isEnabled = false
@@ -94,6 +99,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func retryLoad() {
         store.apply(PersistenceManager.load())
+    }
+
+    @objc private func retrySave() {
+        store.retrySave()
     }
 
     @objc private func openSettings() {

@@ -980,11 +980,11 @@ struct PersistenceTests {
         try body()
     }
 
-    @Test func saveThenLoadRoundTrips() {
+    @Test func saveThenLoadRoundTrips() throws {
         let item = TodoItem(text: "a", isDone: true)
         let data = AppData(tabs: [TodoTab(name: "Main", nowItems: [item]), TodoTab(name: "Work", nextItems: [TodoItem(text: "b")])],
                            activeTabIndex: 1)
-        PersistenceManager.save(data, to: directory)
+        try PersistenceManager.save(data, to: directory)
         #expect(PersistenceManager.load(from: directory) == .loaded(data))
     }
 
@@ -1020,7 +1020,7 @@ struct PersistenceTests {
 
     @Test func unreadableFileIsLeftAloneAndNothingIsWritten() throws {
         let data = AppData(tabs: [TodoTab(name: "Mine", nowItems: [TodoItem(text: "keep")])])
-        PersistenceManager.save(data, to: directory)
+        try PersistenceManager.save(data, to: directory)
         let bytes = try Data(contentsOf: dataFile)
 
         try withPermissions(0o000, on: dataFile) {
@@ -1055,6 +1055,40 @@ struct PersistenceTests {
         #expect(loaded.activeTabIndex == 7)
         let store = TodoStore(data: loaded, save: { _ in })
         #expect(store.activeTabIndex == 0)
+    }
+
+    @Test func failedSaveIsReportedAndRetryWritesTheData() throws {
+        let item = TodoItem(text: "a")
+        let data = AppData(tabs: [TodoTab(name: "Main", nowItems: [item])])
+        try PersistenceManager.save(data, to: directory)
+        let store = TodoStore(data: data, save: { [directory] in try PersistenceManager.save($0, to: directory) })
+
+        try withPermissions(0o555, on: directory) {
+            store.toggleComplete(itemID: item.id, lane: .now, tabIndex: 0)
+            #expect(store.saveFailed)
+            // The file still has the old data; the change is only in memory.
+            #expect(PersistenceManager.load(from: directory) == .loaded(data))
+        }
+
+        store.retrySave()
+        #expect(!store.saveFailed)
+        guard case .loaded(let onDisk) = PersistenceManager.load(from: directory) else {
+            Issue.record("expected .loaded")
+            return
+        }
+        #expect(onDisk.tabs[0].nowItems[0].isDone)
+    }
+
+    @Test func nextWorkingSaveClearsTheFailure() {
+        struct DiskFull: Error {}
+        let item = TodoItem(text: "a")
+        // Fails while the item is done: the first toggle's save fails, the second's works.
+        let store = TodoStore(data: AppData(tabs: [TodoTab(name: "Main", nowItems: [item])]),
+                              save: { if $0.tabs[0].nowItems[0].isDone { throw DiskFull() } })
+        store.toggleComplete(itemID: item.id, lane: .now, tabIndex: 0)
+        #expect(store.saveFailed)
+        store.toggleComplete(itemID: item.id, lane: .now, tabIndex: 0)
+        #expect(!store.saveFailed)
     }
 
     // MARK: - Store after a load

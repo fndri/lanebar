@@ -38,7 +38,7 @@ enum PersistenceManager {
             raw = try read(fileURL(in: directory))
         } catch CocoaError.fileReadNoSuchFile {
             let fresh = AppData.defaultData
-            save(fresh, to: directory)
+            try? save(fresh, to: directory)  // if this fails, the next change's save reports it
             return .loaded(fresh)
         } catch {
             Logger.store.error("failed to read data.json (\(error, privacy: .public)). Read-only until a retry succeeds.")
@@ -52,7 +52,7 @@ enum PersistenceManager {
             // Saving fresh data over a file we couldn't move aside would destroy it.
             guard quarantineCorruptFile(in: directory) else { return .unreadable }
             let fresh = AppData.defaultData
-            save(fresh, to: directory)
+            try? save(fresh, to: directory)  // if this fails, the next change's save reports it
             return .startedFresh(fresh)
         }
     }
@@ -71,7 +71,8 @@ enum PersistenceManager {
         return try Data(contentsOf: file)
     }
 
-    static func save(_ data: AppData, to directory: URL = defaultDirectory) {
+    /// Throws when data.json couldn't be written, so the store can say so.
+    static func save(_ data: AppData, to directory: URL = defaultDirectory) throws {
         ensureDirectoryExists(directory)
         do {
             let encoder = JSONEncoder()
@@ -80,6 +81,7 @@ enum PersistenceManager {
             try encoded.write(to: fileURL(in: directory), options: .atomic)
         } catch {
             Logger.store.error("failed to save data.json: \(error, privacy: .public)")
+            throw error
         }
     }
 

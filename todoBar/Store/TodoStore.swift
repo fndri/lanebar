@@ -31,7 +31,7 @@ final class TodoStore: ObservableObject {
     static let maxTabCount = 4
     static let maxUndoCount = 50
 
-    private let save: @MainActor (AppData) -> Void
+    private let save: @MainActor (AppData) throws -> Void
     /// The data as last saved: the snapshot an undoable change pushes before it lands.
     private var lastSaved: AppData
     private var undoStack: [AppData] = []
@@ -41,14 +41,16 @@ final class TodoStore: ObservableObject {
     private(set) var isReadOnly = false
     /// A corrupt data.json was set aside for a new list; the right-click menu says so once.
     var startedFreshFromCorrupt = false
+    /// The last save failed; the right-click menu offers Retry. Cleared by the next save that works.
+    private(set) var saveFailed = false
 
     // Injectable so tests never touch the real data.json.
     convenience init() {
-        self.init(data: .defaultData, save: { PersistenceManager.save($0) })
+        self.init(data: .defaultData, save: { try PersistenceManager.save($0) })
         apply(PersistenceManager.load())
     }
 
-    init(data: AppData, save: @escaping @MainActor (AppData) -> Void) {
+    init(data: AppData, save: @escaping @MainActor (AppData) throws -> Void) {
         self.data = data
         self.lastSaved = data
         self.save = save
@@ -603,6 +605,16 @@ final class TodoStore: ObservableObject {
             redoStack.removeAll()
         }
         lastSaved = data
-        save(data)
+        do {
+            try save(data)
+            saveFailed = false
+        } catch {
+            saveFailed = true
+        }
+    }
+
+    /// Right-click "Couldn't save — Retry": writes the current data again.
+    func retrySave() {
+        persist(undoable: false)
     }
 }

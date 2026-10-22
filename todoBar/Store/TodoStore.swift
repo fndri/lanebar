@@ -71,7 +71,7 @@ final class TodoStore: ObservableObject {
         lastSaved = data
         undoStack.removeAll()
         redoStack.removeAll()
-        resetForPanelClose()
+        resetEntryState()
     }
 
     var activeTabIndex: Int {
@@ -172,8 +172,16 @@ final class TodoStore: ObservableObject {
         startNewRow(in: lane, afterID: nil)
     }
 
-    /// Closing the panel drops any entry in progress; a new tab keeps "Untitled".
+    /// Closing the panel (outside click, hotkey, icon) ends entries like a click elsewhere: a new
+    /// row with text is saved (empty: discarded), an item edit is saved, a rename keeps the old name.
     func resetForPanelClose() {
+        finishNewRow(tabIndex: activeTabIndex)
+        finishItemEdit(tabIndex: activeTabIndex)
+        resetEntryState()
+    }
+
+    /// Drops any entry in progress unsaved — after a load, they belong to the data that was replaced.
+    private func resetEntryState() {
         clearSelection()
         editingItemID = nil
         discardNewRow()

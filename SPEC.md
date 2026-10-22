@@ -175,6 +175,11 @@ There is no always-visible input field. Instead:
   deletes the item. It is one undo step: ⌘Z brings the item back with its
   original text. Esc and ↑/↓ still cancel the edit, keeping the original
   text. (Tab rename is different: blank keeps the previous name.)
+- Closing the panel (clicking outside it, the global hotkey, or the menu
+  bar icon) applies the same rule first: a new row with text is saved, an
+  empty one discarded, an item edit saved, and a tab rename keeps the old
+  name. (Esc keeps its own rules: it cancels the entry, and only closes
+  the panel when nothing is being edited.)
 - Then the click does its own action on the FIRST click — selects that item,
   switches the focused lane, or opens a new row there. Never a second click.
 - Every click in a lane sets the focused lane to that lane.

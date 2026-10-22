@@ -414,6 +414,46 @@ struct TodoStoreTests {
         #expect(store.renamingTabID == nil)
     }
 
+    @Test func closingPanelAppliesClickElsewhereRule() {
+        let store = makeStore(now: [a])
+        // A new row with text is saved.
+        store.startNewRow(in: .now, afterID: nil)
+        store.newRowText = "typed"
+        store.resetForPanelClose()
+        #expect(store.items(in: .now, tabIndex: 0).map(\.text) == ["a", "typed"])
+        #expect(store.newRowLane == nil)
+
+        // An empty new row is discarded.
+        store.startNewRow(in: .now, afterID: nil)
+        store.resetForPanelClose()
+        #expect(store.items(in: .now, tabIndex: 0).count == 2)
+
+        // An item edit is saved.
+        store.selectFromList(a.id, in: .now)
+        store.startEditingSelected(in: .now)
+        store.editText = "a2"
+        store.resetForPanelClose()
+        #expect(store.items(in: .now, tabIndex: 0)[0].text == "a2")
+        #expect(store.editingItemID == nil && store.selectedNowID == nil)
+
+        // A rename keeps the old name.
+        store.startRenamingTab(id: store.data.tabs[0].id)
+        store.renameText = "Renamed"
+        store.resetForPanelClose()
+        #expect(store.data.tabs[0].name == "Main")
+        #expect(store.renamingTabID == nil)
+    }
+
+    @Test func loadDropsOpenEntriesUnsaved() {
+        let store = makeStore(now: [a])
+        store.startNewRow(in: .now, afterID: nil)
+        store.newRowText = "typed"
+        let loaded = AppData(tabs: [TodoTab(name: "Main")])
+        store.apply(.loaded(loaded))
+        #expect(store.data == loaded)
+        #expect(store.newRowLane == nil)
+    }
+
     @Test func contextMenuRenameStartsWithCurrentName() {
         let store = makeStore()
         store.addTab()

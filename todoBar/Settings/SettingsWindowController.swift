@@ -29,7 +29,9 @@ final class SettingsWindowController: NSWindowController {
         }
         // The tab's content size is applied lazily; settle it so the size used below is the real one.
         window.layoutIfNeeded()
-        if !window.isVisible, let panelFrame, let screen = window.screen ?? NSScreen.main,
+        // The panel's screen, not wherever Settings was last: with two displays they can differ.
+        if !window.isVisible, let panelFrame,
+           let screen = NSScreen.screens.first(where: { $0.frame.intersects(panelFrame) }) ?? NSScreen.main,
            let origin = Self.origin(for: window.frame.size, besidePanel: panelFrame, in: screen.visibleFrame) {
             window.setFrameOrigin(origin)
         }

@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import os
 
 extension Notification.Name {
     static let todoPanelDidOpen = Notification.Name("todoPanelDidOpen")
@@ -26,10 +27,14 @@ final class TodoPanelController: NSObject {
     /// contentViewController to nil, so it can't be reached through the panel.
     private var hosting: NSHostingController<TodoPanelView>?
     private weak var statusButton: NSStatusBarButton?
+    /// The app that was frontmost when the panel opened; it gets focus back when the panel closes.
+    private var previousApp: NSRunningApplication?
+    private let isSettingsVisible: () -> Bool
 
-    init(store: TodoStore, shortcutStore: ShortcutStore) {
+    init(store: TodoStore, shortcutStore: ShortcutStore, isSettingsVisible: @escaping () -> Bool) {
         self.store = store
         self.shortcutStore = shortcutStore
+        self.isSettingsVisible = isSettingsVisible
         super.init()
     }
 
@@ -46,15 +51,39 @@ final class TodoPanelController: NSObject {
         panel.isVisible ? panel.frame : nil
     }
 
-    func close() {
+    /// `restoreFocus` is false when the panel closes because another app was clicked: that app is
+    /// already taking focus.
+    func close(restoreFocus: Bool = true) {
         removeOutsideClickMonitor()
         removeKeyMonitor()
         store.resetForPanelClose()
         panel.orderOut(nil)
+
+        let app = previousApp
+        previousApp = nil
+        guard let app, Self.shouldRestoreFocus(
+            restoreFocus: restoreFocus,
+            todoBarIsActive: NSApp.isActive,
+            settingsVisible: isSettingsVisible(),
+            previousAppRunning: !app.isTerminated
+        ) else { return }
+        Logger.focus.debug("Restoring focus to \(app.bundleIdentifier ?? "?", privacy: .public)")
+        // macOS 14 cooperative activation: the active app yields, then the other app may take over.
+        NSApp.yieldActivation(to: app)
+        app.activate()
+    }
+
+    /// Whether closing the panel should hand focus back to the app that was frontmost when it opened.
+    /// Not when another app was clicked (it's already active), when todoBar is no longer active, or
+    /// while Settings is open (it stays in front).
+    static func shouldRestoreFocus(restoreFocus: Bool, todoBarIsActive: Bool, settingsVisible: Bool, previousAppRunning: Bool) -> Bool {
+        restoreFocus && todoBarIsActive && !settingsVisible && previousAppRunning
     }
 
     private func show(relativeTo button: NSStatusBarButton) {
         statusButton = button
+        let frontmost = NSWorkspace.shared.frontmostApplication
+        previousApp = frontmost == NSRunningApplication.current ? nil : frontmost
         fitHeightToContent()
         positionPanel(relativeTo: button)
         NSApp.activate(ignoringOtherApps: true)
@@ -117,7 +146,7 @@ final class TodoPanelController: NSObject {
         removeOutsideClickMonitor()
         outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             guard let self, !self.isClickOnStatusButton() else { return }
-            self.close()
+            self.close(restoreFocus: false)
         }
     }
 

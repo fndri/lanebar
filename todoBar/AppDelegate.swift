@@ -13,7 +13,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Appearance.saved().apply()
 
         store = TodoStore()
-        panelController = TodoPanelController(store: store, shortcutStore: shortcutStore)
+        panelController = TodoPanelController(store: store, shortcutStore: shortcutStore) { [weak self] in
+            self?.settingsWindowController.window?.isVisible == true
+        }
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem.button {

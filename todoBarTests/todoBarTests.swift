@@ -1329,3 +1329,25 @@ struct LogPrivacyTests {
         #expect(!Logger.releaseDescription(of: decodeError).contains("Sam"))
     }
 }
+
+struct PanelFocusRestoreTests {
+    @Test func restoresWhenClosedFromTodoBar() {
+        #expect(TodoPanelController.shouldRestoreFocus(restoreFocus: true, todoBarIsActive: true, settingsVisible: false, previousAppRunning: true))
+    }
+
+    @Test func leavesFocusAloneWhenAnotherAppWasClicked() {
+        #expect(!TodoPanelController.shouldRestoreFocus(restoreFocus: false, todoBarIsActive: true, settingsVisible: false, previousAppRunning: true))
+    }
+
+    @Test func leavesFocusAloneWhenTodoBarIsNoLongerActive() {
+        #expect(!TodoPanelController.shouldRestoreFocus(restoreFocus: true, todoBarIsActive: false, settingsVisible: false, previousAppRunning: true))
+    }
+
+    @Test func staysOnTodoBarWhileSettingsIsOpen() {
+        #expect(!TodoPanelController.shouldRestoreFocus(restoreFocus: true, todoBarIsActive: true, settingsVisible: true, previousAppRunning: true))
+    }
+
+    @Test func doesNothingWhenThePreviousAppQuit() {
+        #expect(!TodoPanelController.shouldRestoreFocus(restoreFocus: true, todoBarIsActive: true, settingsVisible: false, previousAppRunning: false))
+    }
+}

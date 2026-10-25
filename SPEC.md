@@ -29,6 +29,14 @@ Lightweight and simple is the top priority.
   Clicking outside the panel closes it. On open: nothing is selected, the
   focused lane is Now, and no row is in edit mode — see "Adding items" below
   for what Enter does from this state.
+- Focus returns to the previous app (like Spotlight/Raycast): when the panel
+  opens, todoBar remembers the frontmost app (unless it's todoBar itself).
+  When the panel closes via Esc, the global shortcut or the menu bar icon and
+  todoBar is still the active app, that app is reactivated so it gets
+  keyboard focus back. Nothing happens when the panel closed because another
+  app was clicked (it's already active), when the remembered app has quit or
+  there wasn't one, or while the Settings window is open (todoBar stays in
+  front).
 - Background: an NSVisualEffectView using the popover material (behind-window
   blending), so it follows the light/dark appearance (the system's, unless
   set to Light or Dark in Settings). In light mode it has a ~88% white tint

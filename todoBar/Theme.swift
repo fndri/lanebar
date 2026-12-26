@@ -4,17 +4,17 @@ import SwiftUI
 enum Theme {
     // MARK: Colors (follow the panel's light/dark appearance)
 
-    static let background = dynamic(light: 0xF7F8F5, dark: 0x151C19)
+    static let background = dynamic(light: 0xF7F8F5, dark: 0x121212)
     static let ink = dynamic(light: 0x151C19, dark: 0xF7F8F5)
     /// Inactive tabs, the unfocused lane, done items and their lines.
     static let muted = dynamic(light: 0x5C6761, dark: 0xA3AFA8)
     /// The focused lane: its count, its name and the lines beside its items.
-    static let accent = dynamic(light: 0x126047, dark: 0x65C6A0)
+    static let accent = dynamic(light: 0x126047, dark: 0x8FD6BA)
     /// The lines beside the other lane's items.
     static let quietLine = dynamic(light: 0x7F8C85, dark: 0x909D96)
-    static let rule = dynamic(light: 0xE1E5E0, dark: 0x2B3430)
+    static let rule = dynamic(light: 0xE1E5E0, dark: 0x303030)
     /// Selected row, and the tab being renamed. Neutral on purpose: never the accent.
-    static let selection = dynamic(light: 0xEAEEEA, dark: 0x242D29)
+    static let selection = dynamic(light: 0xEAEEEA, dark: 0x262626)
 
     private static func dynamic(light: Int, dark: Int) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in

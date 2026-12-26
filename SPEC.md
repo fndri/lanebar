@@ -37,7 +37,7 @@ Lightweight and simple is the top priority.
   app was clicked (it's already active), when the remembered app has quit or
   there wasn't one, or while the Settings window is open (Lanebar stays in
   front).
-- Background: solid, #F7F8F5 in light mode and #151C19 in dark mode, so text
+- Background: solid, #F7F8F5 in light mode and #121212 in dark mode, so text
   contrast is the same on any wallpaper. It follows the light/dark appearance
   (the system's, unless set to Light or Dark in Settings). 12pt corner radius
   and a 0.5pt edge in the rule color.
@@ -69,12 +69,12 @@ Lightweight and simple is the top priority.
     from within view updates" warnings or move keyboard focus.
 - Colors (light / dark):
   - Ink #151C19 / #F7F8F5: item text and the active tab.
-  - Accent #126047 / #65C6A0: the focused lane's count, name, lines and
+  - Accent #126047 / #8FD6BA: the focused lane's count, name, lines and
     "+". Never used to fill a selection.
   - Muted #5C6761 / #A3AFA8: inactive tabs, the unfocused lane, done items
     and their lines, the "×" and "Add to…" text.
-  - The other lane's lines and "+" #7F8C85 / #909D96. Rules #E1E5E0 / #2B3430.
-    Selection #EAEEEA / #242D29.
+  - The other lane's lines and "+" #7F8C85 / #909D96. Rules #E1E5E0 / #303030.
+    Selection #EAEEEA / #262626.
   - The app's accent color (text cursor, Settings controls, dialogs) is
     #126047 / #2A8A68. macOS uses it when the user's own accent color is
     Multicolor.

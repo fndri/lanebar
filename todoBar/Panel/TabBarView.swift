@@ -4,25 +4,37 @@ struct TabBarView: View {
     @ObservedObject var store: TodoStore
 
     @FocusState private var renameFieldFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: Theme.tabSpacing) {
+        // The gap between tabs belongs to the tabs, so there is no dead space to click.
+        HStack(spacing: 0) {
             ForEach(store.data.tabs) { tab in
                 tabSegment(for: tab)
-                    .frame(maxWidth: .infinity)
             }
+
+            Spacer(minLength: 0)
 
             if store.data.tabs.count < TodoStore.maxTabCount {
                 Button(action: store.addTab) {
                     Image(systemName: "plus")
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: Theme.tabAddFontSize))
+                        .foregroundStyle(Theme.muted)
+                        .frame(maxHeight: .infinity)
+                        .padding(.horizontal, Theme.tabSpacing / 2)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .padding(.horizontal, Theme.rowHorizontalPadding)
+                .accessibilityLabel("New Tab")
             }
         }
-        .padding(.horizontal, Theme.panelPadding)
-        .padding(.top, Theme.panelPadding)
+        .frame(height: Theme.tabBarHeight)
+        .overlayPreferenceValue(ActiveTabBounds.self) { bounds in
+            GeometryReader { geometry in
+                if let bounds { activeLine(under: geometry[bounds]) }
+            }
+        }
+        .padding(.horizontal, Theme.panelPadding - Theme.tabSpacing / 2)
         .alert(
             "Delete \"\(store.data.tabs.first { $0.id == store.tabPendingDeleteID }?.name ?? "")\"?",
             isPresented: Binding(
@@ -65,8 +77,12 @@ struct TabBarView: View {
             if isRenaming {
                 TextField("", text: $store.renameText)
                     .textFieldStyle(.plain)
-                    .multilineTextAlignment(.center)
-                    .padding(.vertical, Theme.tabVerticalPadding)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Theme.ink)
+                    .padding(.vertical, Theme.tabRenameVerticalPadding)
+                    .padding(.horizontal, Theme.tabSpacing / 2)
+                    .frame(maxWidth: Theme.tabRenameMaxWidth)
+                    .background(Theme.selection, in: RoundedRectangle(cornerRadius: Theme.rowCornerRadius, style: .continuous))
                     .focused($renameFieldFocused)
                     .background(FocusAndSelectAll())
                     .onSubmit {
@@ -79,16 +95,16 @@ struct TabBarView: View {
                         }
                     }
             } else {
-                HStack(spacing: Theme.tabSpacing) {
-                    Text(tab.name)
-                        .lineLimit(1)
-                    if unfinishedCount > 0 {
-                        Text("\(unfinishedCount)")
-                            .foregroundStyle(.secondary)
-                    }
+                // Always takes the semibold label's space, so switching never moves the tabs beside it.
+                ZStack(alignment: .leading) {
+                    label(tab.name, count: unfinishedCount, isActive: isActive)
+                    label(tab.name, count: unfinishedCount, isActive: !isActive).hidden()
                 }
-                .padding(.vertical, Theme.tabVerticalPadding)
-                .frame(maxWidth: .infinity)
+                .foregroundStyle(isActive ? Theme.ink : Theme.muted)
+                // The count changes at once, also while a deleted row animates away.
+                .transaction { $0.animation = nil }
+                .frame(maxHeight: .infinity)
+                .padding(.horizontal, Theme.tabSpacing / 2)
                 .contentShape(Rectangle())
                 .onTapGesture {
                     if let idx = store.data.tabs.firstIndex(where: { $0.id == tab.id }) {
@@ -106,10 +122,38 @@ struct TabBarView: View {
                 }
             }
         }
-        .font(.system(size: Theme.tabFontSize, weight: isActive ? .semibold : .regular))
-        .foregroundStyle(isActive ? Color.primary : Color.secondary)
-        .frame(maxWidth: .infinity)
-        .background(isActive ? Color.primary.opacity(Theme.tabActiveFillOpacity) : Color.clear)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.selectionCornerRadius, style: .continuous))
+        .font(.system(size: Theme.tabFontSize))
+        .anchorPreference(key: ActiveTabBounds.self, value: .bounds) { isActive ? $0 : nil }
+    }
+
+    private func label(_ name: String, count: Int, isActive: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.tabCountSpacing) {
+            Text(name)
+                .fontWeight(isActive ? .semibold : .medium)
+                .lineLimit(1)
+            if count > 0 {
+                Text("\(count)")
+                    .font(.system(size: Theme.tabCountFontSize, weight: .medium))
+                    .fixedSize()
+            }
+        }
+    }
+
+    /// One line for all tabs, so it slides from tab to tab.
+    private func activeLine(under tab: CGRect) -> some View {
+        Capsule()
+            .fill(Theme.accent)
+            .frame(width: max(tab.width - Theme.tabSpacing, 0), height: Theme.tabLineThickness)
+            .offset(x: tab.minX + Theme.tabSpacing / 2, y: Theme.tabBarHeight - Theme.tabLineThickness / 2)
+            .animation(reduceMotion ? nil : Theme.focusChange, value: store.activeTabIndex)
+            .allowsHitTesting(false)
+    }
+}
+
+private struct ActiveTabBounds: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
     }
 }

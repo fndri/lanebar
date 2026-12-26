@@ -7,11 +7,8 @@ struct LaneView: View {
     @ObservedObject var store: TodoStore
     var focus: FocusState<Lane?>.Binding
     let onContentHeightChange: () -> Void
-    @Environment(\.colorScheme) private var colorScheme
 
-    private var laneColor: Color { Theme.color(for: lane, colorScheme: colorScheme) }
     private var isFocused: Bool { store.focusedLane == lane }
-    private let rowInset = Theme.laneRowHorizontalInset - Theme.listBuiltInRowInset
 
     /// The List writes its selection while SwiftUI is mid-update, so it goes into view state
     /// and reaches the store via onChange — writing the store directly warned
@@ -26,40 +23,36 @@ struct LaneView: View {
     private var contentHeight: CGFloat {
         if let measuredContentHeight { return measuredContentHeight }
         let rowCount = store.rows(in: lane, tabIndex: tabIndex).count
-        let rows = CGFloat(max(rowCount, 1)) * (Theme.rowMinHeight + Theme.rowSpacing)
-        return rowCount == 0 ? rows : rows + Theme.laneTrailingTapMinHeight + Theme.rowSpacing
+        let rows = CGFloat(max(rowCount, 1)) * Theme.rowMinHeight
+        return rowCount == 0 ? rows : rows + Theme.laneTrailingTapMinHeight
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.laneHeaderSpacing) {
+        HStack(alignment: .top, spacing: 0) {
             header
-                .padding(.horizontal, Theme.panelPadding)
-                .padding(.top, Theme.laneHeaderTopPadding)
 
             ScrollViewReader { proxy in
                 List(selection: $listSelection) {
                     Group {
                         rows
                         // An empty lane has its "Add to …" row instead, so the panel's minimum
-                        // is just the headers and those rows.
+                        // is just the counts and those rows.
                         if !store.rows(in: lane, tabIndex: tabIndex).isEmpty {
                             trailingTapTarget
                                 .selectionDisabled()
                         }
                     }
-                    .listRowInsets(EdgeInsets(
-                        top: Theme.rowSpacing / 2, leading: rowInset,
-                        bottom: Theme.rowSpacing / 2, trailing: rowInset
-                    ))
+                    .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
                 }
                 .listStyle(.plain)
+                .environment(\.defaultMinListRowHeight, 1)
                 .scrollContentBackground(.hidden)
                 .background(ListTableWatcher { measuredContentHeight = $0 })
                 // Sized to its rows (the panel follows this ideal height); squeezed down to one row
                 // when the panel hits its maximum, and then the List scrolls.
                 .frame(
-                    minHeight: min(contentHeight, Theme.rowMinHeight + Theme.rowSpacing),
+                    minHeight: min(contentHeight, Theme.rowMinHeight),
                     idealHeight: contentHeight,
                     maxHeight: contentHeight
                 )
@@ -76,20 +69,28 @@ struct LaneView: View {
     }
 
     private var header: some View {
-        let items = store.items(in: lane, tabIndex: tabIndex)
-        let unfinishedCount = items.filter { !$0.isDone }.count
-        // Only the focused lane is in its color; the other is neutral grey (dimming the amber made it brown).
-        return HStack(spacing: Theme.laneHeaderSpacing) {
-            Text(title.uppercased())
-                .font(.system(size: Theme.laneHeaderLabelFontSize, weight: .bold))
-                .foregroundStyle(isFocused ? laneColor : Theme.unfocusedHeaderLabel(for: colorScheme))
+        let unfinishedCount = store.items(in: lane, tabIndex: tabIndex).filter { !$0.isDone }.count
+        return VStack(spacing: Theme.laneNameSpacing) {
             Text("\(unfinishedCount)")
-                .font(.system(size: Theme.laneHeaderCountFontSize))
-                .foregroundStyle(isFocused ? laneColor.opacity(Theme.laneHeaderCountOpacity) : Theme.unfocusedHeaderDetail)
-            Rectangle()
-                .fill(isFocused ? laneColor : Theme.unfocusedHeaderDetail)
-                .frame(height: 1)
+                .font(.system(size: Theme.laneCountFontSize, weight: .medium))
+                .monospacedDigit()
+                // Three digits or more shrink to fit the column.
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+                .frame(height: Theme.laneCountHeight)
+            Text(title)
+                .font(.system(size: Theme.laneNameFontSize, weight: .semibold))
+                .fixedSize()
         }
+        // Only the focused lane is in the accent color (its lines too): it shows which lane Enter adds to.
+        .foregroundStyle(isFocused ? Theme.accent : Theme.muted)
+        .animation(Theme.focusChange, value: isFocused)
+        // The count changes at once, also while a deleted row animates away.
+        .transaction { $0.animation = nil }
+        .frame(width: Theme.laneCountWidth)
+        .padding(.leading, Theme.panelPadding - Theme.laneCountOutset)
+        .padding(.bottom, Theme.sectionSpacing)
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
@@ -104,6 +105,7 @@ struct LaneView: View {
             case .item(let item):
                 TodoRowView(
                     item: item,
+                    isLaneFocused: isFocused,
                     isSelected: store.selectedID(in: lane) == item.id,
                     isEditing: store.editingItemID == item.id,
                     editingText: $store.editText,
@@ -111,7 +113,7 @@ struct LaneView: View {
                         store.toggleComplete(itemID: item.id, lane: lane, tabIndex: tabIndex)
                     },
                     onDelete: {
-                        store.deleteItem(itemID: item.id, lane: lane, tabIndex: tabIndex)
+                        withAnimation(Theme.removal) { store.deleteItem(itemID: item.id, lane: lane, tabIndex: tabIndex) }
                     },
                     onCommitEdit: { store.finishItemEdit(tabIndex: tabIndex) }
                 )
@@ -127,14 +129,16 @@ struct LaneView: View {
         Button {
             store.startNewRowFromClick(in: lane, tabIndex: tabIndex)
         } label: {
-            HStack(spacing: Theme.rowContentSpacing) {
+            HStack(spacing: 0) {
                 Image(systemName: "plus")
-                    .foregroundStyle(laneColor)
+                    .font(.system(size: Theme.addRowIconSize, weight: .semibold))
+                    .foregroundStyle(isFocused ? Theme.accent : Theme.quietLine)
+                    .frame(width: Theme.lineLength, alignment: .leading)
                 Text("Add to \(title)")
-                    .foregroundStyle(.secondary)
-                Spacer(minLength: 0)
+                    .foregroundStyle(Theme.muted)
             }
             .font(.system(size: Theme.itemFontSize))
+            .padding(.leading, Theme.rowPadding)
             .frame(minHeight: Theme.rowMinHeight)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())

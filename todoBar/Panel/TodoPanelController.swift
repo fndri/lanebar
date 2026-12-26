@@ -203,6 +203,8 @@ final class TodoPanelController: NSObject {
         case .copyMarkdown:
             copyCurrentTabAsMarkdown()
             return true
+        case .delete:
+            return withAnimation(Theme.removal) { store.perform(action) }
         default:
             return store.perform(action)
         }

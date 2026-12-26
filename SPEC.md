@@ -37,21 +37,22 @@ Lightweight and simple is the top priority.
   app was clicked (it's already active), when the remembered app has quit or
   there wasn't one, or while the Settings window is open (todoBar stays in
   front).
-- Background: an NSVisualEffectView using the popover material (behind-window
-  blending), so it follows the light/dark appearance (the system's, unless
-  set to Light or Dark in Settings). In light mode it has a ~88% white tint
-  on top, so it reads as clearly light on any wallpaper and the lane colors
-  aren't washed out. Dark mode is the plain material.
+- Background: solid, #F7F8F5 in light mode and #151C19 in dark mode, so text
+  contrast is the same on any wallpaper. It follows the light/dark appearance
+  (the system's, unless set to Light or Dark in Settings). 12pt corner radius
+  and a 0.5pt edge in the rule color.
+- Menu bar icon: a template image drawn in code — a standing line beside an
+  item, and a fallen line below it. (Debug builds use a ladybug.)
 
 ## Visual design
 - All colors and sizes live in one file, Theme.swift, so they can be tweaked
   in one place.
-- Panel width ~320pt; outer content padding 12pt.
+- Panel width 320pt; the tabs, rules and lane counts are inset 12pt.
 - Panel height fits its content:
   - Grows as items are added and shrinks as they're removed or cleared. It
     also updates when switching tabs, opening a new row, and editing an item
     whose text wraps to more lines.
-  - Minimum: tab bar + both lane headers + their "Add to…" rows.
+  - Minimum: tab bar + both lane counts + their "Add to…" rows.
   - Maximum: ~70% of the screen's visible height; beyond that the lanes
     scroll inside the panel.
   - The top edge stays anchored under the menu bar icon; only the bottom
@@ -66,20 +67,30 @@ Lightweight and simple is the top priority.
   - Keep the native List; its content height is measured (not a hand-rolled
     list for intrinsic sizing). Resizing must not cause "Publishing changes
     from within view updates" warnings or move keyboard focus.
-- Lane colors (used only for the lane header label, its count, the header
-  hairline, and the lane's "+" icons — item text always stays the primary
-  label color):
-  - Now: #D17A00 in light mode, #E8A33D in dark mode.
-  - Next: #5B5BD6 in light mode, #9EA2D9 in dark mode.
+- Colors (light / dark):
+  - Ink #151C19 / #F7F8F5: item text and the active tab.
+  - Accent #126047 / #65C6A0: the focused lane's count, name, lines and
+    "+". Never used to fill a selection.
+  - Muted #5C6761 / #A3AFA8: inactive tabs, the unfocused lane, done items
+    and their lines, the "×" and "Add to…" text.
+  - The other lane's lines and "+" #7F8C85 / #909D96. Rules #E1E5E0 / #2B3430.
+    Selection #EAEEEA / #242D29.
+  - The app's accent color (text cursor, Settings controls, dialogs) is
+    #126047 / #2A8A68. macOS uses it when the user's own accent color is
+    Multicolor.
 
 ## Structure
 - Up to 4 tabs (folders). Adding is disabled when there are 4.
   Tabs can be added, renamed, and deleted.
-  - Segmented-control style, filling the panel's width. Each segment shows
-    the tab's name and its unfinished-item count. The active tab has a
-    subtle filled background and primary text; inactive tabs have no fill
-    and secondary text. A "+" sits at the end while there are fewer than 4
-    tabs. No app-name header and no gear icon.
+  - A row of names, left-aligned, 13pt, 16pt apart, in a 28pt high bar
+    with the rule right at its bottom. Each shows the tab's name and its
+    unfinished-item count (12pt, hidden at 0). The active tab is semibold ink with
+    a 2pt accent line under it, lying on the rule; the line slides to the new
+    tab on a switch (at once with Reduce Motion). Inactive ones are medium muted;
+    there is no fill, and switching never moves the neighboring tabs. The gap between names belongs to the tabs (no dead
+    space to click). Long names truncate. A "+" sits at the right edge while
+    there are fewer than 4 tabs. No app-name header and no gear icon.
+  - The tab being renamed is a text field on the selection color.
   - New Tab (⌘T) does the same as clicking "+" and does nothing at 4 tabs.
     Like any click elsewhere, it first ends an open new row (saved if it
     has text, discarded if empty) or item edit (saved).
@@ -115,49 +126,54 @@ Lightweight and simple is the top priority.
   - An empty name on commit is not allowed: revert to the previous name.
   - Switching tabs clears the selection, cancels any inline edit or
     in-progress new row, and focuses the Now lane.
-- Each tab has two lanes, Now and Next, stacked vertically (Now on top, Next below).
+- Each tab has two lanes, Now and Next, stacked vertically (Now on top, Next below),
+  with a 1pt rule under the tabs and between the lanes.
 - New items are added to the currently focused lane — see "Adding items".
-- Completed items are just shown as checked. No automatic deletion.
+- Completed items are just shown struck through. No automatic deletion.
 
-## Lane header
-- "NOW" / "NEXT" in caps, 13pt bold, lane color, followed by the count of
-  unfinished items (12pt regular, lane color at ~60% opacity), then a 1pt hairline
-  in the lane color extending to the right edge.
-- Only the focused lane's header is in its lane color. The other lane's
-  label is labelColor at ~65% opacity in light mode (secondaryLabelColor in
-  dark mode) and its count and hairline one step lighter,
-  tertiaryLabelColor, so it stays clearly readable (not a
-  dimmed lane color, which turned the amber brown). This is the only
+## Lane count and name
+- A 42pt column on the left of each lane, 8pt from its rows: its
+  number of unfinished items
+  (34pt medium; three digits shrink to fit) above its name, "Now" /
+  "Next" (13pt semibold), both centered in the column. It stays put while the lane's items scroll.
+- Only the focused lane's count, name and the lines beside its open items are
+  in the accent color; the other lane's are grey. They change together whenever
+  the focused lane does (Tab, a click, ⌘M, switching tabs). This is the only
   indicator of which lane Enter will add to.
-- Lanes are separated by spacing only (12pt above each lane header) — no
-  divider line between them.
 
 ## Rows
-- Item text: 15pt regular, both lanes. Wraps, never truncates. No dividers
-  between rows. Row minimum height 30pt.
-- Checkbox: rounded square, 16pt, 4pt corner radius, 1.5pt stroke in the
-  system tertiary color when unchecked. Checked: filled with a neutral grey
-  (not the lane color) plus a checkmark; the fill is stronger in light mode
-  so it's clearly visible there too.
-- Completed item text: secondary color + strikethrough.
-- Selection: a subtle neutral rounded-rect fill (6pt radius), like a
-  highlighted menu row. Never changes the text color.
+- Item text: 15pt regular in both lanes. Wraps, never
+  truncates. No dividers between rows. Row minimum height 24pt, no space in between.
+- No checkbox. A short line (3pt thick, 15pt long) stands beside each
+  open item and is the button that completes it. Its click target is 23pt
+  wide and as tall as the row. While the pointer is over an open item's line,
+  it leans slightly to show it can be clicked; a fallen line never leans.
+- Completing an item: the line falls over from its foot until it lies flat at
+  the strikethrough's height and turns muted, then runs on through the text as
+  its strikethrough (every wrapped line). The two are one continuous stroke:
+  same height, thickness and color, no seam. The text turns muted at once.
+  Uncompleting plays it backwards. The same happens however it was completed
+  (click, Space, undo/redo). With Reduce Motion on, it changes at once.
+- Deleting an item ("×", ⌘⌫) or Clear completed: the row fades while the rows
+  below close the gap, 0.2s. At once with Reduce Motion on.
+- Selection: a subtle neutral rounded-rect fill (6pt radius).
+  The text keeps its weight. Never the accent color.
 - Only one item is selected in the whole panel at a time. Whenever the
   focused lane changes (Tab, clicking into the other lane, opening a new
   row there, ⌘M following the moved item), the lane being left loses its
   selection.
 - Text fields (new row, item edit) have no background, border or focus
   ring: the text blends into the row, in both modes.
-- The new row looks like a normal row being typed into: the same
-  unchecked checkbox (not clickable), and its text starts at exactly the
-  same x as item text.
+- The new row looks like a normal row being typed into: the same standing
+  line (not clickable), and its text starts at exactly the same x as item text.
 - The delete ("×") button only shows on hover or while the row is selected.
-- Clicking anywhere on a row (not just the text) selects it; the checkbox and
+  Its space is always kept free, so showing it never re-wraps the text.
+- Clicking anywhere on a row (not just the text) selects it; the line and
   delete button keep their own separate click targets.
 
 ## Adding items
 There is no always-visible input field. Instead:
-- Empty lane: a "+ Add to Now" / "+ Add to Next" row (lane-colored "+") shows
+- Empty lane: a "+ Add to Now" / "+ Add to Next" row ("+" in the color of that lane's lines) shows
   at the top of that lane. Clicking it starts a new row there.
 - Non-empty lane: no input row is shown.
 - New Item (default Enter) with an item selected → inserts a new empty row
@@ -167,8 +183,8 @@ There is no always-visible input field. Instead:
 - On panel open: nothing is selected, focused lane is Now, so New Item adds
   to the bottom of Now. Tab still switches the focused lane.
 - Clicking empty space in a lane below its last item → new row at the
-  bottom of that lane. That space is one row high (an invisible strip
-  under the last item), no taller.
+  bottom of that lane. That space is an invisible 32pt strip under the
+  last item, no taller.
 - Continuous entry: New Item on a new row that has text saves it and
   immediately opens another new row directly below it, still in edit mode.
   New Item on an EMPTY new row ends entry, removes that empty row, and

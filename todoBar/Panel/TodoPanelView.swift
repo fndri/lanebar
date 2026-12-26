@@ -6,28 +6,35 @@ struct TodoPanelView: View {
     let onContentHeightChange: () -> Void
 
     @FocusState private var focusedList: Lane?
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         VStack(spacing: 0) {
             TabBarView(store: store)
+                .padding(.top, Theme.panelPadding)
+                .zIndex(1) // the active tab's line lies over the rule
+
+            rule
 
             LaneView(title: "Now", lane: .now, tabIndex: store.activeTabIndex, store: store, focus: $focusedList,
                      onContentHeightChange: onContentHeightChange)
+                .padding(.top, Theme.sectionSpacing)
+
+            rule
 
             LaneView(title: "Next", lane: .next, tabIndex: store.activeTabIndex, store: store, focus: $focusedList,
                      onContentHeightChange: onContentHeightChange)
+                .padding(.top, Theme.sectionSpacing)
         }
-        .padding(.bottom, Theme.panelBottomPadding)
         .frame(width: Theme.panelWidth)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background {
-            VisualEffectBackground()
-            if colorScheme == .light {
-                Theme.lightPanelTint.opacity(Theme.lightPanelTintOpacity)
-            }
-        }
+        .background(Theme.background)
         .clipShape(RoundedRectangle(cornerRadius: Theme.panelCornerRadius, style: .continuous))
+        .overlay {
+            // Keeps the dark panel's edge visible on a dark desktop.
+            RoundedRectangle(cornerRadius: Theme.panelCornerRadius, style: .continuous)
+                .strokeBorder(Theme.rule, lineWidth: Theme.panelBorderWidth)
+                .allowsHitTesting(false)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .todoPanelDidOpen)) { _ in
             store.clearSelection()
             store.focusedLane = .now
@@ -50,5 +57,12 @@ struct TodoPanelView: View {
                 focusedList = nil
             }
         }
+    }
+
+    private var rule: some View {
+        Rectangle()
+            .fill(Theme.rule)
+            .frame(height: 1)
+            .padding(.horizontal, Theme.panelPadding)
     }
 }

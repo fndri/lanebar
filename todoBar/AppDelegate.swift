@@ -1,5 +1,6 @@
 import AppKit
 import KeyboardShortcuts
+import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
@@ -22,7 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             #if DEBUG
             let image = NSImage(systemSymbolName: "ladybug", accessibilityDescription: "todoBar Dev")
             #else
-            let image = NSImage(systemSymbolName: "checklist", accessibilityDescription: "todoBar")
+            let image: NSImage? = .todoBarGlyph
             #endif
             image?.isTemplate = true
             button.image = image
@@ -96,7 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func clearCompleted() {
-        store.clearCompleted(tabIndex: store.activeTabIndex)
+        withAnimation(Theme.removal) { store.clearCompleted(tabIndex: store.activeTabIndex) }
     }
 
     @objc private func retryLoad() {

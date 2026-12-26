@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TodoRowView: View {
     let item: TodoItem
+    let isLaneFocused: Bool
     let isSelected: Bool
     let isEditing: Bool
     @Binding var editingText: String
@@ -10,20 +11,20 @@ struct TodoRowView: View {
     let onCommitEdit: () -> Void
 
     @State private var isHovering = false
+    @State private var isHoveringLine = false
     @FocusState private var editorFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: Theme.rowContentSpacing) {
-            Button(action: onToggle) {
-                CheckboxView(isDone: item.isDone)
-            }
-            .buttonStyle(.plain)
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            ItemLineView(isLaneFocused: isLaneFocused, isDone: item.isDone, isHovering: isHoveringLine)
 
             if isEditing {
                 TextField("", text: $editingText)
                     .textFieldStyle(.plain)
+                    .padding(.vertical, Theme.rowVerticalPadding)
                     .focusEffectDisabled()
-                    .font(.system(size: Theme.itemFontSize))
+                    .foregroundStyle(Theme.ink)
                     .focused($editorFocused)
                     .onSubmit {
                         onCommitEdit()
@@ -36,51 +37,62 @@ struct TodoRowView: View {
                         if !focused && isEditing { onCommitEdit() }
                     }
             } else {
-                Text(item.text)
-                    .font(.system(size: Theme.itemFontSize))
-                    .strikethrough(item.isDone)
-                    .foregroundStyle(item.isDone ? .secondary : .primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .multilineTextAlignment(.leading)
+                text
                     .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            if (isHovering || isSelected) && !isEditing {
-                Button(action: onDelete) {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
+                    .padding(.vertical, Theme.rowVerticalPadding)
             }
         }
+        .font(.system(size: Theme.itemFontSize))
         .frame(minHeight: Theme.rowMinHeight)
-        .padding(.horizontal, Theme.rowHorizontalPadding)
-        .background(isSelected ? Color.primary.opacity(Theme.selectionFillOpacity) : Color.clear)
+        .padding(.trailing, Theme.deleteButtonWidth)
+        .overlay(alignment: .leading) { toggleButton }
+        .overlay(alignment: .trailing) {
+            if (isHovering || isSelected) && !isEditing { deleteButton }
+        }
+        .background(isSelected ? Theme.selection : Color.clear)
         .background(HideListSelectionHighlight())
-        .clipShape(RoundedRectangle(cornerRadius: Theme.selectionCornerRadius, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.rowCornerRadius, style: .continuous))
         .onHover { hovering in isHovering = hovering }
     }
-}
 
-/// A row's checkbox; also drawn (unchecked, not clickable) on the new row so it looks like a row.
-struct CheckboxView: View {
-    let isDone: Bool
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: Theme.checkboxCornerRadius, style: .continuous)
-                .fill(isDone ? Color.gray.opacity(Theme.checkboxFillOpacity(for: colorScheme)) : Color.clear)
-            RoundedRectangle(cornerRadius: Theme.checkboxCornerRadius, style: .continuous)
-                .strokeBorder(Color(nsColor: .tertiaryLabelColor), lineWidth: isDone ? 0 : Theme.checkboxStrokeWidth)
-            if isDone {
-                Image(systemName: "checkmark")
-                    .font(.system(size: Theme.checkmarkFontSize, weight: .bold))
-                    .foregroundStyle(.secondary)
+    private var text: some View {
+        Text(item.text)
+            .foregroundStyle(item.isDone ? Theme.muted : Theme.ink)
+            .overlayPreferenceValue(Text.LayoutKey.self) { layouts in
+                GeometryReader { geometry in
+                    if let text = layouts.first {
+                        StrikethroughLine(text: item.text, layout: text.layout, origin: geometry[text.origin], isDone: item.isDone)
+                            .animation(reduceMotion ? nil : Theme.strike.delay(item.isDone ? Theme.lineStepDelay : 0), value: item.isDone)
+                    }
+                }
             }
+            .lineSpacing(Theme.rowLineSpacing)
+            .fixedSize(horizontal: false, vertical: true)
+            .multilineTextAlignment(.leading)
+    }
+
+    /// Lies over the line, which alone is too thin a target, at the full height of the row.
+    private var toggleButton: some View {
+        Button(action: onToggle) {
+            Color.clear
+                .frame(width: Theme.markWidth)
+                .contentShape(Rectangle())
         }
-        .frame(width: Theme.checkboxSize, height: Theme.checkboxSize)
-        // An unchecked box is a clear fill, which isn't hit-testable; without this the click falls through to the List row.
-        .contentShape(Rectangle())
+        .buttonStyle(.plain)
+        .onHover { isHoveringLine = $0 }
+        .accessibilityLabel(item.isDone ? "Mark as not done" : "Mark as done")
+    }
+
+    private var deleteButton: some View {
+        Button(action: onDelete) {
+            Image(systemName: "xmark")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(Theme.muted)
+                .frame(width: Theme.deleteButtonWidth)
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Delete")
     }
 }

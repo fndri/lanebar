@@ -1,80 +1,105 @@
+import AppKit
 import SwiftUI
 
 enum Theme {
-    static func color(for lane: Lane, colorScheme: ColorScheme) -> Color {
-        switch (lane, colorScheme) {
-        case (.now, .dark): return nowDark
-        case (.now, _): return nowLight
-        case (.next, .dark): return nextDark
-        case (.next, _): return nextLight
-        }
+    // MARK: Colors (follow the panel's light/dark appearance)
+
+    static let background = dynamic(light: 0xF7F8F5, dark: 0x151C19)
+    static let ink = dynamic(light: 0x151C19, dark: 0xF7F8F5)
+    /// Inactive tabs, the unfocused lane, done items and their lines.
+    static let muted = dynamic(light: 0x5C6761, dark: 0xA3AFA8)
+    /// The focused lane: its count, its name and the lines beside its items.
+    static let accent = dynamic(light: 0x126047, dark: 0x65C6A0)
+    /// The lines beside the other lane's items.
+    static let quietLine = dynamic(light: 0x7F8C85, dark: 0x909D96)
+    static let rule = dynamic(light: 0xE1E5E0, dark: 0x2B3430)
+    /// Selected row, and the tab being renamed. Neutral on purpose: never the accent.
+    static let selection = dynamic(light: 0xEAEEEA, dark: 0x242D29)
+
+    private static func dynamic(light: Int, dark: Int) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let hex = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
+            return NSColor(
+                srgbRed: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255,
+                blue: CGFloat(hex & 0xFF) / 255, alpha: 1
+            )
+        })
     }
 
-    private static func hex(_ r: Int, _ g: Int, _ b: Int) -> Color {
-        Color(red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255)
-    }
+    // MARK: Panel
 
-    private static let nowLight = hex(0xD1, 0x7A, 0x00)
-    private static let nowDark = hex(0xE8, 0xA3, 0x3D)
-    private static let nextLight = hex(0x5B, 0x5B, 0xD6)
-    private static let nextDark = hex(0x9E, 0xA2, 0xD9)
-
-    // Panel
     static let panelWidth: CGFloat = 320
     /// The panel fits its content up to this share of the screen's visible height, then the lanes scroll.
     static let panelMaxScreenFraction: CGFloat = 0.7
     static let panelPadding: CGFloat = 12
     static let panelCornerRadius: CGFloat = 12
-    static let panelBottomPadding: CGFloat = 8
+    static let panelBorderWidth: CGFloat = 0.5
+    /// Space below the rules, and below a lane's name.
+    static let sectionSpacing: CGFloat = 16
     /// Space between the panel and a Settings window placed beside it.
     static let settingsPanelGap: CGFloat = 12
-    /// Light mode only: laid over the translucent material so a dark wallpaper can't turn the
-    /// panel muddy grey and wash out the lane colors.
-    static let lightPanelTint = Color.white
-    static let lightPanelTintOpacity: Double = 0.88
 
-    // Lane header
-    static let laneHeaderLabelFontSize: CGFloat = 13
-    static let laneHeaderCountFontSize: CGFloat = 12
-    static let laneHeaderSpacing: CGFloat = 6
-    /// The only separation between lanes (and between the tab bar and the first lane).
-    static let laneHeaderTopPadding: CGFloat = 12
-    static let laneHeaderCountOpacity: Double = 0.6
-    /// Unfocused lane header: the label stays clearly readable (labelColor at 65% in light mode,
-    /// secondary grey in dark); count and hairline are one step lighter.
-    static func unfocusedHeaderLabel(for colorScheme: ColorScheme) -> Color {
-        colorScheme == .dark ? Color(nsColor: .secondaryLabelColor) : Color(nsColor: .labelColor).opacity(0.65)
-    }
-    static let unfocusedHeaderDetail = Color(nsColor: .tertiaryLabelColor)
-    static let laneRowHorizontalInset: CGFloat = 8
-    /// Horizontal padding a plain List already adds on each side of its rows.
-    static let listBuiltInRowInset: CGFloat = 8
-    static let laneTrailingTapMinHeight: CGFloat = 30
+    // MARK: Lane
 
-    // Rows
-    static let rowMinHeight: CGFloat = 30
-    static let rowSpacing: CGFloat = 2
-    static let rowContentSpacing: CGFloat = 8
-    static let rowHorizontalPadding: CGFloat = 6
+    /// Fits two digits. The count and name are centered in it, so they share one axis in both lanes.
+    static let laneCountWidth: CGFloat = 42
+    /// How far the column reaches into the panel's padding, so the centered names line up with the tabs.
+    static let laneCountOutset: CGFloat = 5
+    static let laneCountFontSize: CGFloat = 34
+    /// Any lower and the count would shrink to fit.
+    static let laneCountHeight: CGFloat = 32
+    static let laneNameFontSize: CGFloat = 13
+    static let laneNameSpacing: CGFloat = -2
+    static let laneTrailingTapMinHeight: CGFloat = 32
+    static let focusChange = Animation.easeOut(duration: 0.2)
+
+    // MARK: Rows
+
     static let itemFontSize: CGFloat = 15
+    static let addRowIconSize: CGFloat = 10
+    static let rowMinHeight: CGFloat = 24
+    static let rowLineSpacing: CGFloat = 1
+    static let rowPadding: CGFloat = 8
+    static let rowVerticalPadding: CGFloat = 2
+    static let rowCornerRadius: CGFloat = 6
+    /// Always kept free at a row's end for the delete button, so showing it never re-wraps the text.
+    static let deleteButtonWidth: CGFloat = 20
 
-    // Checkbox
-    static let checkboxSize: CGFloat = 16
-    static let checkboxCornerRadius: CGFloat = 4
-    static let checkboxStrokeWidth: CGFloat = 1.5
-    /// Checked fill (neutral grey): stronger in light mode, where 0.3 all but vanished on white.
-    static func checkboxFillOpacity(for colorScheme: ColorScheme) -> Double {
-        colorScheme == .dark ? 0.3 : 0.5
+    /// A deleted row fades while the rows below close the gap. Nil (at once) with Reduce Motion on.
+    static var removal: Animation? {
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .easeOut(duration: 0.2)
     }
-    static let checkmarkFontSize: CGFloat = 9
 
-    // Selection
-    static let selectionCornerRadius: CGFloat = 6
-    static let selectionFillOpacity: Double = 0.08
+    // MARK: Line (stands beside an open item, falls over to become a done item's strikethrough)
 
-    // Tabs
-    static let tabFontSize: CGFloat = 12
-    static let tabSpacing: CGFloat = 4
-    static let tabVerticalPadding: CGFloat = 5
-    static let tabActiveFillOpacity: Double = 0.08
+    static let lineThickness: CGFloat = 3
+    /// Fallen, it ends exactly where the text starts.
+    static let lineLength: CGFloat = 15
+    static let fallenLineThickness: CGFloat = 1.5
+    /// The line's space, from the row's edge to the text. Any taller and it would stretch the row.
+    static let markWidth = rowPadding + lineLength
+    static let markHeight: CGFloat = 20
+    /// How far above the text's baseline the fallen line and the strikethrough run.
+    static let strikeHeight = itemFontSize * 0.28
+    /// How far the line leans while the pointer is over it.
+    static let lineHoverLean: Double = 16
+    static let lineFall = Animation.timingCurve(0.5, 0, 0.3, 1.25, duration: 0.3)
+    static let strikeDuration: Double = 0.3
+    static let strike = Animation.easeOut(duration: strikeDuration)
+    /// The second half of either direction waits for the first: fall then strike, unstrike then stand.
+    static let lineStepDelay: Double = 0.24
+
+    // MARK: Tabs
+
+    /// The rule sits right at its bottom edge.
+    static let tabBarHeight: CGFloat = 28
+    static let tabFontSize: CGFloat = 13
+    static let tabCountFontSize: CGFloat = 12
+    static let tabAddFontSize: CGFloat = 16
+    static let tabSpacing: CGFloat = 16
+    static let tabCountSpacing: CGFloat = 3
+    /// The active tab's line, lying on the rule below the tabs.
+    static let tabLineThickness: CGFloat = 2
+    static let tabRenameVerticalPadding: CGFloat = 3
+    static let tabRenameMaxWidth: CGFloat = 110
 }

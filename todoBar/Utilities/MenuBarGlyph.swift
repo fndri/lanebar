@@ -14,7 +14,7 @@ extension NSImage {
             }
             return true
         }
-        image.accessibilityDescription = "todoBar"
+        image.accessibilityDescription = "Lanebar"
         return image
     }()
 }

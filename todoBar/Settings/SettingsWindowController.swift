@@ -12,7 +12,7 @@ final class SettingsWindowController: NSWindowController {
 
         let window = NSWindow(contentViewController: tabs)
         window.styleMask = [.titled, .closable]
-        window.title = "todoBar Settings"
+        window.title = "Lanebar Settings"
         window.toolbarStyle = .preference
         window.isReleasedWhenClosed = false
         window.center()

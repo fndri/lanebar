@@ -1064,6 +1064,58 @@ struct PersistenceTests {
         #expect(try contents() == ["data.json"])
     }
 
+    // The app was renamed from todoBar: the first launch copies the list from the old folder.
+    @Test func previousFolderIsImportedOnceAndLeftAlone() throws {
+        let previous = directory.appendingPathComponent("old", isDirectory: true)
+        let current = directory.appendingPathComponent("new", isDirectory: true)
+        let old = AppData(tabs: [TodoTab(name: "Main", nowItems: [TodoItem(text: "a")])], activeTabIndex: 0)
+        try PersistenceManager.save(old, to: previous)
+        let oldBytes = try Data(contentsOf: previous.appendingPathComponent("data.json"))
+
+        #expect(PersistenceManager.load(from: current, previous: previous) == .loaded(old))
+        #expect(try Data(contentsOf: previous.appendingPathComponent("data.json")) == oldBytes)
+
+        // From then on the new folder's own list counts, whatever the old one says.
+        let changed = AppData(tabs: [TodoTab(name: "Changed")], activeTabIndex: 0)
+        try PersistenceManager.save(changed, to: current)
+        #expect(PersistenceManager.load(from: current, previous: previous) == .loaded(changed))
+    }
+
+    @Test func previousFolderThatCantBeReadNeverBecomesAnEmptyList() throws {
+        let previous = directory.appendingPathComponent("old", isDirectory: true)
+        let current = directory.appendingPathComponent("new", isDirectory: true)
+        let old = AppData(tabs: [TodoTab(name: "Main", nowItems: [TodoItem(text: "a")])], activeTabIndex: 0)
+        try PersistenceManager.save(old, to: previous)
+        try withPermissions(0o000, on: previous.appendingPathComponent("data.json")) {
+            #expect(PersistenceManager.load(from: current, previous: previous) == .unreadable)
+            #expect(!FileManager.default.fileExists(atPath: current.appendingPathComponent("data.json").path))
+        }
+        #expect(PersistenceManager.load(from: current, previous: previous) == .loaded(old)) // Retry
+    }
+
+    @Test func noPreviousFolderStartsFresh() throws {
+        guard case .loaded(let loaded) = PersistenceManager.load(
+            from: directory, previous: directory.appendingPathComponent("missing")
+        ) else {
+            Issue.record("expected .loaded")
+            return
+        }
+        #expect(loaded.tabs.map(\.name) == ["Main"])
+    }
+
+    @Test func previousSettingsAreImportedOnlyOnce() {
+        let defaults = UserDefaults(suiteName: "todoBarTests.\(UUID().uuidString)")!
+        defaults.set("light", forKey: Appearance.defaultsKey)
+        let previous: [String: Any] = [Appearance.defaultsKey: "dark", "shortcutBindings": Data("{}".utf8)]
+        PreviousSettings.importOnce(previous, into: defaults)
+        #expect(defaults.string(forKey: Appearance.defaultsKey) == "light") // the new app's own choice wins
+        #expect(defaults.data(forKey: "shortcutBindings") == Data("{}".utf8))
+
+        defaults.removeObject(forKey: "shortcutBindings") // reset by the user
+        PreviousSettings.importOnce(previous, into: defaults)
+        #expect(defaults.object(forKey: "shortcutBindings") == nil)
+    }
+
     @Test func corruptFileIsQuarantinedAndStartsFresh() throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try Data("not json".utf8).write(to: dataFile)

@@ -1,4 +1,7 @@
-# todoBar
+# Lanebar
+Called todoBar until 0.0.9; the repo folder, project, scheme, targets and Swift module
+still have that name, and so does the Debug product (todoBar.app).
+
 A macOS 14+ menu bar todo app. Swift + SwiftUI + AppKit (NSStatusItem, NSPanel).
 The only external dependency is KeyboardShortcuts. Do not add any other packages.
 
@@ -12,25 +15,26 @@ The only external dependency is KeyboardShortcuts. Do not add any other packages
   xcodebuild -scheme todoBar -configuration Debug build -quiet
 - When a stage is complete, stop so I can run and verify it myself.
 - Debug and Release are separate apps so development never touches my real data:
-  - Debug: bundle id io.github.jinyoo1021.todoBar.dev, display name "todoBar Dev",
-    data in ~/Library/Application Support/todoBar Dev/, ladybug menu bar icon.
-  - Release: bundle id io.github.jinyoo1021.todoBar, display name "todoBar",
-    data in ~/Library/Application Support/todoBar/ (my real data).
+  - Debug: bundle id io.github.jinyoo1021.Lanebar.dev, display name "Lanebar Dev",
+    data in ~/Library/Application Support/Lanebar Dev/, ladybug menu bar icon.
+  - Release: bundle id io.github.jinyoo1021.Lanebar, display name "Lanebar",
+    data in ~/Library/Application Support/Lanebar/ (my real data).
   Only ever run Debug while developing or reproducing bugs. Building Release is
   fine (e.g. to check its Info.plist), but never launch a Release
-  build, and never read, write or delete anything in the real todoBar/ folder
-  or the io.github.jinyoo1021.todoBar defaults (nor the old com.todo.todoBar ones). The data folder comes from `#if DEBUG` in
-  PersistenceManager — keep it decided there only.
+  build, and never read, write or delete anything in the real Lanebar/ folder
+  or the io.github.jinyoo1021.Lanebar defaults, nor in the old todoBar/ folder or the
+  io.github.jinyoo1021.todoBar and com.todo.todoBar defaults (my backup from the old name).
+  The data folder comes from `#if DEBUG` in PersistenceManager — keep it decided there only.
 
 ## Debugging
 - Logging: use os.Logger via `Logger.input` / `Logger.focus` / `Logger.store`
-  (todoBar/Utilities/Log.swift; subsystem = bundle id, `io.github.jinyoo1021.todoBar.dev` in Debug). No print().
+  (todoBar/Utilities/Log.swift; subsystem = bundle id, `io.github.jinyoo1021.Lanebar.dev` in Debug). No print().
   Mark dynamic values `privacy: .public` or they show as <private>.
   Log errors with `Logger.<category>.failure("what failed", error)`: the full error in
   Debug, only its domain and code in Release (a full error can carry the user's home path).
   Never log todo text or keystrokes as `.public`.
   When you need me to reproduce something, run
-  `log stream --predicate 'subsystem == "io.github.jinyoo1021.todoBar.dev"' --level debug` yourself,
+  `log stream --predicate 'subsystem == "io.github.jinyoo1021.Lanebar.dev"' --level debug` yourself,
   tell me exactly what to do, and read the output directly.
 - Tests: keyboard/selection/new-row logic lives in TodoStore methods that don't
   depend on views, and is covered by unit tests in todoBarTests (use
@@ -46,7 +50,8 @@ The only external dependency is KeyboardShortcuts. Do not add any other packages
 
 ## Installing my real copy
 - `scripts/install.sh` (run by me, never by Claude) builds Release into build/,
-  quits the running todoBar, replaces only /Applications/todoBar.app and relaunches it.
+  quits the running app, replaces only /Applications/Lanebar.app (and removes the old
+  /Applications/todoBar.app) and relaunches it.
 - It refuses to run with uncommitted changes, so the installed app always matches a commit.
   If the build fails, the installed app is left untouched.
 - To update: commit, then run `scripts/install.sh` from any directory.

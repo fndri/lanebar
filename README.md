@@ -1,4 +1,4 @@
-# todoBar
+# Lanebar
 
 A small to-do list in your Mac's menu bar. Click the icon (or press your own
 global shortcut) and a panel drops down with two lists, **Now** and **Next**,
@@ -16,7 +16,7 @@ Requires macOS 14 or later.
 
 ## Privacy
 
-todoBar is offline-only. It makes no network connections and has no
+Lanebar is offline-only. It makes no network connections and has no
 analytics, accounts or sync. Your list never leaves your Mac.
 
 ## Where your data is stored
@@ -24,24 +24,24 @@ analytics, accounts or sync. Your list never leaves your Mac.
 One plain JSON file, readable only by your user account:
 
 ```
-~/Library/Application Support/todoBar/data.json
+~/Library/Application Support/Lanebar/data.json
 ```
 
 Back it up or move it like any other file. If the file is ever damaged,
-todoBar keeps the old copy next to it (`data.json.corrupt-<time>`) and starts
+Lanebar keeps the old copy next to it (`data.json.corrupt-<time>`) and starts
 a new list; it never overwrites a file it couldn't read.
 
 ## Build from source
 
 1. Install a current version of Xcode.
 2. Clone this repository and open `todoBar.xcodeproj`.
-3. Choose the `todoBar` scheme and build (⌘B) or run (⌘R).
+3. Choose the `todoBar` scheme (the app's former name) and build (⌘B) or run (⌘R).
 
 The only dependency, [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts),
 is fetched automatically by Swift Package Manager.
 
-Debug builds are a separate app ("todoBar Dev", ladybug icon) with their own
-data folder, `~/Library/Application Support/todoBar Dev/`, so development
+Debug builds are a separate app ("Lanebar Dev", ladybug icon) with their own
+data folder, `~/Library/Application Support/Lanebar Dev/`, so development
 never touches your real list.
 
 ## License

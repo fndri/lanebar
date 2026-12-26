@@ -5,9 +5,15 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var store: TodoStore!
-    private let shortcutStore = ShortcutStore()
+    private let shortcutStore: ShortcutStore
     private var panelController: TodoPanelController!
     private lazy var settingsWindowController = SettingsWindowController(shortcutStore: shortcutStore)
+
+    override init() {
+        PreviousSettings.importOnce() // before anything reads a setting
+        shortcutStore = ShortcutStore()
+        super.init()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -21,7 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem.button {
             #if DEBUG
-            let image = NSImage(systemSymbolName: "ladybug", accessibilityDescription: "todoBar Dev")
+            let image = NSImage(systemSymbolName: "ladybug", accessibilityDescription: "Lanebar Dev")
             #else
             let image: NSImage? = .todoBarGlyph
             #endif
@@ -73,7 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         clearCompletedItem.isEnabled = store.hasCompletedItems(tabIndex: store.activeTabIndex)
         menu.addItem(clearCompletedItem)
 
-        let versionItem = NSMenuItem(title: "todoBar v\(Self.appVersion)", action: nil, keyEquivalent: "")
+        let versionItem = NSMenuItem(title: "Lanebar v\(Self.appVersion)", action: nil, keyEquivalent: "")
         versionItem.isEnabled = false
         menu.addItem(versionItem)
 

@@ -5,16 +5,20 @@ enum PersistenceManager {
     // From the build configuration, not the bundle id, so a Debug build can't reach the real
     // data even before its per-configuration bundle id is set.
     #if DEBUG
-    private static let folderName = "todoBar Dev"
+    private static let folderName = "Lanebar Dev"
+    private static let previousFolderName = "todoBar Dev"
     #else
-    private static let folderName = "todoBar"
+    private static let folderName = "Lanebar"
+    private static let previousFolderName = "todoBar"
     #endif
 
     /// Tests pass a temporary folder instead, so they never touch real data.
-    static let defaultDirectory: URL = {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return appSupport.appendingPathComponent(folderName, isDirectory: true)
-    }()
+    static let defaultDirectory = appSupportFolder(folderName)
+
+    private static func appSupportFolder(_ name: String) -> URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent(name, isDirectory: true)
+    }
 
     private static func fileURL(in directory: URL) -> URL {
         directory.appendingPathComponent("data.json")
@@ -31,8 +35,15 @@ enum PersistenceManager {
 
     private static let readAttempts = 3
 
-    static func load(from directory: URL = defaultDirectory) -> LoadResult {
+    static func load() -> LoadResult {
+        load(from: defaultDirectory, previous: appSupportFolder(previousFolderName))
+    }
+
+    /// `previous` is the folder from when the app was called todoBar.
+    static func load(from directory: URL, previous: URL? = nil) -> LoadResult {
         ensureDirectoryExists(directory)
+        // Starting an empty list here would hide the old one for good.
+        if let previous, !importData(from: previous, to: directory) { return .unreadable }
         // Files saved by older versions were readable by other accounts.
         removeGroupAndOtherAccess(fileURL(in: directory))
         let raw: Data
@@ -56,6 +67,21 @@ enum PersistenceManager {
             let fresh = AppData.defaultData
             try? save(fresh, to: directory)  // if this fails, the next change's save reports it
             return .startedFresh(fresh)
+        }
+    }
+
+    /// Copies the old data.json unless the new folder already has one. The old file is left as it
+    /// was. False when there is one but it couldn't be copied.
+    private static func importData(from previous: URL, to directory: URL) -> Bool {
+        guard !FileManager.default.fileExists(atPath: fileURL(in: directory).path) else { return true }
+        do {
+            try read(fileURL(in: previous)).write(to: fileURL(in: directory), options: .atomic)
+            return true
+        } catch CocoaError.fileReadNoSuchFile {
+            return true
+        } catch {
+            Logger.store.failure("failed to import data.json from the previous folder", error)
+            return false
         }
     }
 

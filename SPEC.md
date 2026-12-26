@@ -1,4 +1,4 @@
-# todoBar Spec
+# Lanebar Spec
 
 A macOS menu bar todo app in Swift + SwiftUI. Target macOS 14+.
 The only allowed external dependency is KeyboardShortcuts (sindresorhus).
@@ -15,7 +15,7 @@ Lightweight and simple is the top priority.
   - "Clear completed" — removes all completed items from both lanes of the
     current tab, no confirmation. Disabled when the current tab has no
     completed items.
-  - "todoBar v<version>" — disabled/grey, version read from
+  - "Lanebar v<version>" — disabled/grey, version read from
     CFBundleShortVersionString.
   - a separator
   - "Settings…"
@@ -30,12 +30,12 @@ Lightweight and simple is the top priority.
   focused lane is Now, and no row is in edit mode — see "Adding items" below
   for what Enter does from this state.
 - Focus returns to the previous app (like Spotlight/Raycast): when the panel
-  opens, todoBar remembers the frontmost app (unless it's todoBar itself).
+  opens, Lanebar remembers the frontmost app (unless it's Lanebar itself).
   When the panel closes via Esc, the global shortcut or the menu bar icon and
-  todoBar is still the active app, that app is reactivated so it gets
+  Lanebar is still the active app, that app is reactivated so it gets
   keyboard focus back. Nothing happens when the panel closed because another
   app was clicked (it's already active), when the remembered app has quit or
-  there wasn't one, or while the Settings window is open (todoBar stays in
+  there wasn't one, or while the Settings window is open (Lanebar stays in
   front).
 - Background: solid, #F7F8F5 in light mode and #151C19 in dark mode, so text
   contrast is the same on any wallpaper. It follows the light/dark appearance
@@ -322,7 +322,11 @@ There is no always-visible input field. Instead:
   unchanged until something is customized.
 
 ## Storage
-- A single file: ~/Library/Application Support/todoBar/data.json.
+- A single file: ~/Library/Application Support/Lanebar/data.json.
+- The app was called todoBar before. On the first launch, if there is no data.json
+  yet, the one in ~/Library/Application Support/todoBar/ is copied (and left in
+  place); if it's there but can't be copied, nothing is saved until Retry works.
+  Settings (shortcuts, appearance) are copied once from the old bundle id.
   Save immediately on every change.
 - Owner-only: the data folder is 0700 and data.json 0600 (files from older
   versions are tightened on launch).

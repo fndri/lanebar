@@ -1028,6 +1028,22 @@ struct ShortcutConflictTests {
     }
 }
 
+struct TabRowTests {
+    @Test func tabsAreEquallyWideWhileNamesFit() {
+        #expect(TabRow.widths(needed: [40, 60], available: 270) == [96, 96])
+        #expect(TabRow.widths(needed: [40, 60, 50, 70], available: 296) == [74, 74, 74, 74])
+    }
+
+    @Test func longNameTakesRoomFromShortOnes() {
+        #expect(TabRow.widths(needed: [40, 116, 50, 60], available: 296) == [60, 116, 60, 60])
+        #expect(TabRow.widths(needed: [150], available: 270) == [150])
+    }
+
+    @Test func onlyTheLongestAreCutWhenNothingFits() {
+        #expect(TabRow.widths(needed: [40, 200, 56, 150], available: 296) == [40, 100, 56, 100])
+    }
+}
+
 @MainActor
 struct PersistenceTests {
     /// A fresh temporary folder per test, so nothing touches the real data folder.

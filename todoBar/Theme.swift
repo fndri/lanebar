@@ -96,10 +96,13 @@ enum Theme {
     static let tabFontSize: CGFloat = 13
     static let tabCountFontSize: CGFloat = 12
     static let tabAddFontSize: CGFloat = 16
-    static let tabSpacing: CGFloat = 16
+    /// A tab's width while there's room and its name fits in it.
+    nonisolated static let tabEqualWidth: CGFloat = 96
+    /// Keeps a name off its neighbors.
+    static let tabPadding: CGFloat = 5
+    static let tabAddWidth: CGFloat = 24
     static let tabCountSpacing: CGFloat = 3
     /// The active tab's line, lying on the rule below the tabs.
     static let tabLineThickness: CGFloat = 2
     static let tabRenameVerticalPadding: CGFloat = 3
-    static let tabRenameMaxWidth: CGFloat = 110
 }

@@ -7,21 +7,21 @@ struct TabBarView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        // The gap between tabs belongs to the tabs, so there is no dead space to click.
         HStack(spacing: 0) {
-            ForEach(store.data.tabs) { tab in
-                tabSegment(for: tab)
+            TabRow {
+                ForEach(store.data.tabs) { tab in
+                    tabSegment(for: tab)
+                }
             }
-
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             if store.data.tabs.count < TodoStore.maxTabCount {
                 Button(action: store.addTab) {
                     Image(systemName: "plus")
                         .font(.system(size: Theme.tabAddFontSize))
                         .foregroundStyle(Theme.muted)
+                        .frame(width: Theme.tabAddWidth, alignment: .trailing)
                         .frame(maxHeight: .infinity)
-                        .padding(.horizontal, Theme.tabSpacing / 2)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -34,7 +34,7 @@ struct TabBarView: View {
                 if let bounds { activeLine(under: geometry[bounds]) }
             }
         }
-        .padding(.horizontal, Theme.panelPadding - Theme.tabSpacing / 2)
+        .padding(.horizontal, Theme.panelPadding)
         .alert(
             "Delete \"\(store.data.tabs.first { $0.id == store.tabPendingDeleteID }?.name ?? "")\"?",
             isPresented: Binding(
@@ -67,63 +67,63 @@ struct TabBarView: View {
         "This tab has \(itemCount) \(itemCount == 1 ? "item" : "items"). You can undo with \(ShortcutAction.undo.defaultCombo.displayString)."
     }
 
-    @ViewBuilder
     private func tabSegment(for tab: TodoTab) -> some View {
         let isActive = store.data.tabs.firstIndex(where: { $0.id == tab.id }) == store.activeTabIndex
         let isRenaming = store.renamingTabID == tab.id
         let unfinishedCount = tab.nowItems.filter { !$0.isDone }.count + tab.nextItems.filter { !$0.isDone }.count
 
-        Group {
-            if isRenaming {
-                TextField("", text: $store.renameText)
-                    .textFieldStyle(.plain)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(Theme.ink)
-                    .padding(.vertical, Theme.tabRenameVerticalPadding)
-                    .padding(.horizontal, Theme.tabSpacing / 2)
-                    .frame(maxWidth: Theme.tabRenameMaxWidth)
-                    .background(Theme.selection, in: RoundedRectangle(cornerRadius: Theme.rowCornerRadius, style: .continuous))
-                    .focused($renameFieldFocused)
-                    .background(FocusAndSelectAll())
-                    .onSubmit {
-                        store.renameTab(id: tab.id, newName: store.renameText)
-                    }
-                    .onChange(of: renameFieldFocused) { _, focused in
-                        if !focused && store.renamingTabID == tab.id {
-                            // Clicking elsewhere ends rename and keeps the old name.
-                            store.cancelRenameTab()
+        // Sets the tab's width. Always semibold, so switching never moves the tabs beside it.
+        return label(isRenaming ? store.renameText : tab.name, count: isRenaming ? 0 : unfinishedCount, isActive: true)
+            .padding(.horizontal, Theme.tabPadding)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .hidden()
+            .overlay {
+                if isRenaming {
+                    TextField("", text: $store.renameText)
+                        .textFieldStyle(.plain)
+                        .fontWeight(.semibold)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(Theme.ink)
+                        .padding(.vertical, Theme.tabRenameVerticalPadding)
+                        .padding(.horizontal, Theme.tabPadding)
+                        .background(Theme.selection, in: RoundedRectangle(cornerRadius: Theme.rowCornerRadius, style: .continuous))
+                        .focused($renameFieldFocused)
+                        .background(FocusAndSelectAll())
+                        .onSubmit {
+                            store.renameTab(id: tab.id, newName: store.renameText)
                         }
-                    }
-            } else {
-                // Always takes the semibold label's space, so switching never moves the tabs beside it.
-                ZStack(alignment: .leading) {
+                        .onChange(of: renameFieldFocused) { _, focused in
+                            if !focused && store.renamingTabID == tab.id {
+                                // Clicking elsewhere ends rename and keeps the old name.
+                                store.cancelRenameTab()
+                            }
+                        }
+                } else {
                     label(tab.name, count: unfinishedCount, isActive: isActive)
-                    label(tab.name, count: unfinishedCount, isActive: !isActive).hidden()
-                }
-                .foregroundStyle(isActive ? Theme.ink : Theme.muted)
-                // The count changes at once, also while a deleted row animates away.
-                .transaction { $0.animation = nil }
-                .frame(maxHeight: .infinity)
-                .padding(.horizontal, Theme.tabSpacing / 2)
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    if let idx = store.data.tabs.firstIndex(where: { $0.id == tab.id }) {
-                        store.setActiveTab(index: idx)
-                    }
-                }
-                .contextMenu {
-                    Button("Rename") {
-                        store.startRenamingTab(id: tab.id)
-                    }
-                    Button("Delete") {
-                        store.requestDeleteTab(id: tab.id)
-                    }
-                    .disabled(store.data.tabs.count <= 1)
+                        .foregroundStyle(isActive ? Theme.ink : Theme.muted)
+                        // The count changes at once, also while a deleted row animates away.
+                        .transaction { $0.animation = nil }
+                        .padding(.horizontal, Theme.tabPadding)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            if let idx = store.data.tabs.firstIndex(where: { $0.id == tab.id }) {
+                                store.setActiveTab(index: idx)
+                            }
+                        }
+                        .contextMenu {
+                            Button("Rename") {
+                                store.startRenamingTab(id: tab.id)
+                            }
+                            Button("Delete") {
+                                store.requestDeleteTab(id: tab.id)
+                            }
+                            .disabled(store.data.tabs.count <= 1)
+                        }
                 }
             }
-        }
-        .font(.system(size: Theme.tabFontSize))
-        .anchorPreference(key: ActiveTabBounds.self, value: .bounds) { isActive ? $0 : nil }
+            .font(.system(size: Theme.tabFontSize))
+            .anchorPreference(key: ActiveTabBounds.self, value: .bounds) { isActive ? $0 : nil }
     }
 
     private func label(_ name: String, count: Int, isActive: Bool) -> some View {
@@ -143,8 +143,8 @@ struct TabBarView: View {
     private func activeLine(under tab: CGRect) -> some View {
         Capsule()
             .fill(Theme.accent)
-            .frame(width: max(tab.width - Theme.tabSpacing, 0), height: Theme.tabLineThickness)
-            .offset(x: tab.minX + Theme.tabSpacing / 2, y: Theme.tabBarHeight - Theme.tabLineThickness / 2)
+            .frame(width: tab.width, height: Theme.tabLineThickness)
+            .offset(x: tab.minX, y: Theme.tabBarHeight - Theme.tabLineThickness / 2)
             .animation(reduceMotion ? nil : Theme.focusChange, value: store.activeTabIndex)
             .allowsHitTesting(false)
     }

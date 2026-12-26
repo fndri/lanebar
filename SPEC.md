@@ -82,15 +82,18 @@ Lightweight and simple is the top priority.
 ## Structure
 - Up to 4 tabs (folders). Adding is disabled when there are 4.
   Tabs can be added, renamed, and deleted.
-  - A row of names, left-aligned, 13pt, 16pt apart, in a 28pt high bar
-    with the rule right at its bottom. Each shows the tab's name and its
-    unfinished-item count (12pt, hidden at 0). The active tab is semibold ink with
-    a 2pt accent line under it, lying on the rule; the line slides to the new
-    tab on a switch (at once with Reduce Motion). Inactive ones are medium muted;
-    there is no fill, and switching never moves the neighboring tabs. The gap between names belongs to the tabs (no dead
-    space to click). Long names truncate. A "+" sits at the right edge while
+  - A row of tabs, 13pt, in a 28pt high bar with the rule right at its bottom.
+    They are equally wide (96pt, or an equal share of the width once that no
+    longer fits), but a name that needs more takes the room shorter ones can
+    spare. Each shows, centered, the tab's name and its unfinished-item count
+    (12pt, hidden at 0). The active tab is semibold ink with a 2pt accent line as
+    wide as the tab under it, lying on the rule; the line slides to the new tab
+    on a switch (at once with Reduce Motion). Inactive ones are medium muted;
+    there is no fill. Only when the names don't all fit are the
+    longest truncated. A "+" sits at the right edge while
     there are fewer than 4 tabs. No app-name header and no gear icon.
-  - The tab being renamed is a text field on the selection color.
+  - The tab being renamed is a text field on the selection color, as wide as the
+    tab, its text centered.
   - New Tab (⌘T) does the same as clicking "+" and does nothing at 4 tabs.
     Like any click elsewhere, it first ends an open new row (saved if it
     has text, discarded if empty) or item edit (saved).

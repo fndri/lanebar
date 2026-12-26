@@ -385,7 +385,10 @@ final class TodoStore: ObservableObject {
     }
 
     func setActiveTab(index: Int) {
-        guard data.tabs.indices.contains(index), index != data.activeTabIndex else { return }
+        guard data.tabs.indices.contains(index) else { return }
+        // Clicking a tab doesn't take focus from the rename field, so the rename is ended here.
+        cancelRenameTab()
+        guard index != data.activeTabIndex else { return }
         data.activeTabIndex = index
         resetUIStateForTabSwitch()
         persist(undoable: false)

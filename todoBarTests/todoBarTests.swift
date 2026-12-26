@@ -476,6 +476,19 @@ struct TodoStoreTests {
         #expect(store.renamingTabID == store.data.tabs[1].id)
     }
 
+    @Test func clickingAnyTabEndsRenameKeepingName() {
+        let store = makeStore()
+        store.addTab()
+        store.renameText = "half typed"
+        store.setActiveTab(index: 1) // the tab that's already open
+        #expect(store.renamingTabID == nil)
+        store.startRenamingTab(id: store.data.tabs[1].id)
+        store.renameText = "half typed"
+        store.setActiveTab(index: 0)
+        #expect(store.renamingTabID == nil)
+        #expect(store.data.tabs[1].name == "Untitled")
+    }
+
     @Test func startingNewRowEndsLingeringRename() {
         let store = makeStore()
         store.addTab()

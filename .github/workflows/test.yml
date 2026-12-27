@@ -1,0 +1,23 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test
+        run: xcodebuild test -scheme todoBar -derivedDataPath build/test
+      # Apple silicon only, as it will be released.
+      - name: Build Release
+        run: xcodebuild build -scheme todoBar -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build/release -quiet ARCHS=arm64

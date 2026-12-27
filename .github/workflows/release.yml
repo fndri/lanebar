@@ -53,6 +53,12 @@ jobs:
           ditto "$APP" build/dmg/Lanebar.app
           codesign --verify --deep --strict build/dmg/Lanebar.app
           ln -s /Applications build/dmg/Applications
+          # The licenses of the libraries inside the app ask to be passed on with it.
+          packages=build/release/SourcePackages/checkouts
+          { echo "Lanebar"; cat LICENSE
+            printf '\n\nKeyboardShortcuts\n'; cat "$packages/KeyboardShortcuts/license"
+            printf '\n\nSparkle\n'; cat "$packages/Sparkle/LICENSE"
+          } > build/dmg/Licenses.txt
           hdiutil create -srcfolder build/dmg -volname Lanebar -format ULFO build/dist/Lanebar.dmg
 
       - name: Sign the update

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		CC5DFE0B30E0A65D000C0B04 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = CC5DFE0A30E0A65D000C0B04 /* Sparkle */; };
 		CC6958DA3086C6A0005A23CF /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = CC6958D93086C6A0005A23CF /* KeyboardShortcuts */; };
 /* End PBXBuildFile section */
 
@@ -25,9 +26,22 @@
 		CCBAA65E30874CC1002F9AFB /* todoBarTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = todoBarTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		CC5DFE0D30E0A6D6000C0B04 /* Exceptions for "todoBar" folder in "todoBar" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = CC6958C93086C5DC005A23CF /* todoBar */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		CC6958CC3086C5DC005A23CF /* todoBar */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				CC5DFE0D30E0A6D6000C0B04 /* Exceptions for "todoBar" folder in "todoBar" target */,
+			);
 			path = todoBar;
 			sourceTree = "<group>";
 		};
@@ -43,6 +57,7 @@
 			isa = PBXFrameworksBuildPhase;
 			files = (
 				CC6958DA3086C6A0005A23CF /* KeyboardShortcuts in Frameworks */,
+				CC5DFE0B30E0A65D000C0B04 /* Sparkle in Frameworks */,
 			);
 		};
 		CCBAA65B30874CC1002F9AFB /* Frameworks */ = {
@@ -90,6 +105,7 @@
 			name = todoBar;
 			packageProductDependencies = (
 				CC6958D93086C6A0005A23CF /* KeyboardShortcuts */,
+				CC5DFE0A30E0A65D000C0B04 /* Sparkle */,
 			);
 			productName = todoBar;
 			productReference = CC6958CA3086C5DC005A23CF /* todoBar.app */;
@@ -146,6 +162,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				CC6958D83086C6A0005A23CF /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */,
+				CC5DFE0930E0A65D000C0B04 /* XCRemoteSwiftPackageReference "Sparkle" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = CC6958CB3086C5DC005A23CF /* Products */;
@@ -326,7 +343,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_APP_SANDBOX = NO;
-				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = NO;
 				ENABLE_RESOURCE_ACCESS_CALENDARS = NO;
@@ -335,6 +352,7 @@
 				ENABLE_RESOURCE_ACCESS_LOCATION = NO;
 				ENABLE_RESOURCE_ACCESS_PHOTO_LIBRARY = NO;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = todoBar/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Lanebar Dev";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
@@ -375,7 +393,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_APP_SANDBOX = NO;
-				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = NO;
 				ENABLE_RESOURCE_ACCESS_CALENDARS = NO;
@@ -384,6 +402,7 @@
 				ENABLE_RESOURCE_ACCESS_LOCATION = NO;
 				ENABLE_RESOURCE_ACCESS_PHOTO_LIBRARY = NO;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = todoBar/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Lanebar;
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
@@ -484,6 +503,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		CC5DFE0930E0A65D000C0B04 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.11.1;
+			};
+		};
 		CC6958D83086C6A0005A23CF /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/sindresorhus/KeyboardShortcuts";
@@ -495,6 +522,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		CC5DFE0A30E0A65D000C0B04 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CC5DFE0930E0A65D000C0B04 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
 		CC6958D93086C6A0005A23CF /* KeyboardShortcuts */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = CC6958D83086C6A0005A23CF /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */;

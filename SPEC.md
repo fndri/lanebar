@@ -1,7 +1,8 @@
 # Lanebar Spec
 
-A macOS menu bar todo app in Swift + SwiftUI. Target macOS 14+.
-The only allowed external dependency is KeyboardShortcuts (sindresorhus).
+A macOS menu bar todo app in Swift + SwiftUI. Target macOS 14+ on Apple silicon.
+The only allowed external dependencies are KeyboardShortcuts (sindresorhus)
+and Sparkle (updates).
 Lightweight and simple is the top priority.
 
 ## Menu bar behavior
@@ -17,12 +18,13 @@ Lightweight and simple is the top priority.
     completed items.
   - "Lanebar v<version>" — disabled/grey, version read from
     CFBundleShortVersionString.
+  - "Check for Updates…" — see "Updates". Not in Debug builds.
   - a separator
   - "Settings…"
   - a separator
   - "Quit"
   No "Launch at Login" here (it lives in Settings instead), and no
-  "Reset list" or "Check for updates" items.
+  "Reset list" item.
 - Implement the todo panel with NSStatusItem + NSPanel (do NOT use MenuBarExtra).
   It must appear over full-screen apps: collectionBehavior should include
   .canJoinAllSpaces and .fullScreenAuxiliary.
@@ -350,6 +352,14 @@ There is no always-visible input field. Instead:
   stays in the panel and the right-click menu shows "⚠︎ Couldn't save —
   Retry". Retry (or any later change) saves the current data again; the
   item disappears once a save succeeds.
+
+## Updates
+- Sparkle, with its standard windows. The feed is appcast.xml on the latest GitHub
+  release. Updates must carry a valid EdDSA signature.
+- Whether to check automatically is asked once, by Sparkle, on the second launch.
+  "Check for Updates…" always works.
+- This is the app's only network connection. No system profile is sent.
+- Debug builds never check, so they can't replace themselves with a release.
 
 ## Stages
 Do not build everything at once. Stop after each stage so I can run it in Xcode:

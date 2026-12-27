@@ -23,11 +23,11 @@ Most to-do apps want to be where you plan your life. Lanebar is for the next few
 - **Your hands stay on the keyboard.** Add, complete, move, reorder and undo without the mouse. Close the panel and you're back in the app you came from.
 - **A line instead of a checkbox.** Finish something and the line beside it falls over and crosses it out.
 - **Up to four tabs.** Enough to keep work and home apart, too few to get lost in.
-- **Small and native.** Swift, SwiftUI and AppKit, about 3 MB. It works over full-screen apps and follows light and dark mode.
+- **Small and native.** Swift, SwiftUI and AppKit, under 6 MB. It works over full-screen apps and follows light and dark mode.
 
 ## Install
 
-Lanebar needs macOS 14 or later. There is no ready-made download yet, so you build it yourself with a current version of [Xcode](https://developer.apple.com/xcode/):
+Lanebar needs a Mac with Apple silicon (M1 or later) and macOS 14 or later. There is no ready-made download yet, so you build it yourself with a current version of [Xcode](https://developer.apple.com/xcode/):
 
 ```bash
 git clone https://github.com/fndri/lanebar.git
@@ -71,7 +71,9 @@ Then right-click the icon and choose **Settings…** to pick a shortcut that ope
 
 ## Privacy
 
-Lanebar makes no network connections. There are no accounts, analytics or sync, so your lists never leave your Mac.
+Your lists never leave your Mac. There are no accounts, analytics or sync.
+
+The only thing Lanebar connects to is GitHub, to look for a new version. It asks before doing that automatically, and you can check yourself by right-clicking the icon and choosing **Check for Updates…**
 
 Everything is in one plain JSON file that only your user account can read:
 
@@ -93,4 +95,4 @@ xcodebuild test -scheme todoBar
 
 ## License
 
-[MIT](LICENSE). Global shortcuts use [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus, also MIT.
+[MIT](LICENSE). Global shortcuts use [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus, also MIT. Updates use [Sparkle](https://sparkle-project.org), under its [own MIT-style license](https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE).

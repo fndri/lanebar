@@ -1,5 +1,6 @@
 import AppKit
 import KeyboardShortcuts
+import Sparkle
 import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -7,6 +8,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var store: TodoStore!
     private let shortcutStore: ShortcutStore
     private var panelController: TodoPanelController!
+    #if !DEBUG
+    private var updaterController: SPUStandardUpdaterController!
+    #endif
     private lazy var settingsWindowController = SettingsWindowController(shortcutStore: shortcutStore)
 
     override init() {
@@ -23,6 +27,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panelController = TodoPanelController(store: store, shortcutStore: shortcutStore) { [weak self] in
             self?.settingsWindowController.window?.isVisible == true
         }
+
+        // A development build must never replace itself with a release.
+        #if !DEBUG
+        updaterController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+        #endif
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem.button {
@@ -82,6 +91,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let versionItem = NSMenuItem(title: "Lanebar v\(Self.appVersion)", action: nil, keyEquivalent: "")
         versionItem.isEnabled = false
         menu.addItem(versionItem)
+
+        #if !DEBUG
+        let updateItem = NSMenuItem(
+            title: "Check for Updates…", action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)), keyEquivalent: ""
+        )
+        updateItem.target = updaterController
+        menu.addItem(updateItem)
+        #endif
 
         menu.addItem(.separator())
 

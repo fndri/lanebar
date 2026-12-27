@@ -322,6 +322,15 @@ struct TodoStoreTests {
         #expect(store.items(in: .now, tabIndex: 1).map(\.text) == ["kept"])
     }
 
+    @Test func deletingEmptyTabWhileTypingInItAsksFirst() {
+        let store = TodoStore(data: AppData(tabs: [TodoTab(name: "A"), TodoTab(name: "B")]), save: { _ in })
+        store.startNewRow(in: .now, afterID: nil)
+        store.newRowText = "typed"
+        store.requestDeleteTab(id: store.data.tabs[0].id)
+        #expect(store.tabPendingDeleteID == store.data.tabs[0].id)
+        #expect(store.items(in: .now, tabIndex: 0).map(\.text) == ["typed"])
+    }
+
     @Test func panelLevelActionsAreNotPerformedByStore() {
         let store = makeStore()
         #expect(!store.perform(.closePanel))

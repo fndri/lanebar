@@ -358,7 +358,9 @@ final class TodoStore: ObservableObject {
     /// Context menu Delete and ⌘W: an empty tab goes at once, one with items waits for the
     /// confirmation alert, and the last tab stays.
     func requestDeleteTab(id: UUID) {
-        guard data.tabs.count > 1, let tab = data.tabs.first(where: { $0.id == id }) else { return }
+        guard data.tabs.count > 1 else { return }
+        finishOpenEntry() // first: what's being typed may be the tab's only item
+        guard let tab = data.tabs.first(where: { $0.id == id }) else { return }
         if tab.nowItems.isEmpty && tab.nextItems.isEmpty {
             deleteTab(id: id)
         } else {
@@ -370,15 +372,12 @@ final class TodoStore: ObservableObject {
     /// rename keeps the old name), then Delete on the current tab. Nothing at all on the last tab.
     func deleteCurrentTab() {
         guard data.tabs.count > 1 else { return }
-        let tabIndex = activeTabIndex
-        finishOpenEntry()
         cancelRenameTab()
-        requestDeleteTab(id: data.tabs[tabIndex].id)
+        requestDeleteTab(id: data.tabs[activeTabIndex].id)
     }
 
     func deleteTab(id: UUID) {
         guard data.tabs.count > 1, let idx = data.tabs.firstIndex(where: { $0.id == id }) else { return }
-        finishOpenEntry()
         data.tabs.remove(at: idx)
         if renamingTabID == id { renamingTabID = nil }
         // A tab to the left going away shifts the open tab one place left; follow it.

@@ -2,11 +2,10 @@
 # Builds Release from the current commit and installs it as /Applications/Lanebar.app.
 set -euo pipefail
 
-BUNDLE_ID="io.github.jinyoo1021.Lanebar"
+BUNDLE_ID="io.github.fndri.Lanebar"
 APP="/Applications/Lanebar.app"
-# The app's former name. Its app is removed once Lanebar is in place; its data folder is never touched.
-OLD_BUNDLE_ID="io.github.jinyoo1021.todoBar"
-OLD_APP="/Applications/todoBar.app"
+# The same app's bundle id until 1.0.0.
+OLD_BUNDLE_ID="io.github.jinyoo1021.Lanebar"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 BUILT_APP="$REPO/build/DerivedData/Build/Products/Release/Lanebar.app"
 
@@ -40,16 +39,12 @@ xcodebuild -scheme todoBar -configuration Release -derivedDataPath "$REPO/build/
 rm -rf "$APP.new"
 ditto "$BUILT_APP" "$APP.new"
 
-# The old app must be gone before Lanebar first opens, so its last change is saved and imported.
+# The old app must be gone before the new one first opens, so its last change is saved and imported.
 quit_app "$OLD_BUNDLE_ID"
 quit_app "$BUNDLE_ID"
 
 rm -rf "$APP"
 mv "$APP.new" "$APP"
-if [ -d "$OLD_APP" ] && [ "$(bundle_id "$OLD_APP")" = "$OLD_BUNDLE_ID" ]; then
-  rm -rf "$OLD_APP"
-  echo "Removed $OLD_APP (its data folder is kept)."
-fi
 open "$APP"
 
 VERSION="$(defaults read "$APP/Contents/Info" CFBundleShortVersionString)"

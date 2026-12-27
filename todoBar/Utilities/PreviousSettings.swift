@@ -1,13 +1,13 @@
 import Foundation
 
-/// The app used to be called todoBar. Its settings live under the old bundle id, so the first
-/// launch as Lanebar copies them over. (PersistenceManager does the same for the list itself.)
+/// Until 1.0.0 the bundle id started with io.github.jinyoo1021. Settings live under the bundle id,
+/// so the first launch with the new one copies them over.
 enum PreviousSettings {
     static let importedKey = "importedPreviousSettings"
 
     static func importOnce() {
         guard let bundleID = Bundle.main.bundleIdentifier else { return }
-        let previousID = bundleID.replacingOccurrences(of: "Lanebar", with: "todoBar")
+        let previousID = bundleID.replacingOccurrences(of: "fndri", with: "jinyoo1021")
         guard previousID != bundleID else { return }
         importOnce(UserDefaults.standard.persistentDomain(forName: previousID) ?? [:], into: .standard)
     }

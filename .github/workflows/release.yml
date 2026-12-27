@@ -1,0 +1,74 @@
+name: Release
+
+# Pushing a tag like v1.0.0 builds that version and leaves it as a draft release.
+# Nobody gets it until the draft is published by hand.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      REPO: ${{ github.repository }}
+      APP: build/release/Build/Products/Release/Lanebar.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Test
+        run: xcodebuild test -scheme todoBar -derivedDataPath build/test
+
+      - name: Build
+        run: xcodebuild build -scheme todoBar -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build/release -quiet ARCHS=arm64
+
+      # Sparkle offers an update only when its build number is higher than the installed one.
+      - name: Check version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist")"
+          build="$(plutil -extract CFBundleVersion raw "$APP/Contents/Info.plist")"
+          echo "version $version, build $build"
+          [ "v$version" = "$TAG" ] || { echo "::error::Tag $TAG doesn't match the app's version $version"; exit 1; }
+          latest="$(gh release list -R "$REPO" --exclude-drafts --exclude-pre-releases --limit 1 --json tagName -q '.[].tagName')"
+          if [ -n "$latest" ]; then
+            gh release download "$latest" -R "$REPO" -p appcast.xml -D build/latest
+            previous="$(sed -n 's:.*<sparkle\:version>\([0-9]*\)</sparkle\:version>.*:\1:p' build/latest/appcast.xml | sort -n | tail -1)"
+            echo "build $previous was the latest"
+            [ "$build" -gt "$previous" ] || { echo "::error::Build $build must be higher than $previous"; exit 1; }
+          fi
+
+      - name: Package
+        run: |
+          mkdir -p build/dmg build/dist
+          ditto "$APP" build/dmg/Lanebar.app
+          codesign --verify --deep --strict build/dmg/Lanebar.app
+          ln -s /Applications build/dmg/Applications
+          hdiutil create -srcfolder build/dmg -volname Lanebar -format ULFO build/dist/Lanebar.dmg
+
+      - name: Sign the update
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          [ -n "$SPARKLE_PRIVATE_KEY" ] || { echo "::error::The SPARKLE_PRIVATE_KEY secret is missing"; exit 1; }
+          printf '%s' "$SPARKLE_PRIVATE_KEY" | build/release/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_appcast \
+            --ed-key-file - \
+            --download-url-prefix "https://github.com/$REPO/releases/download/$TAG/" \
+            --full-release-notes-url "https://github.com/$REPO/releases" \
+            build/dist
+          # Checked against the key inside the app, as Sparkle will: a wrong key would lock everyone out of updates.
+          swift scripts/verify-update.swift "$APP" build/dist/Lanebar.dmg build/dist/appcast.xml
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$TAG" build/dist/Lanebar.dmg build/dist/appcast.xml -R "$REPO" --draft --verify-tag --title "Lanebar ${TAG#v}" --generate-notes

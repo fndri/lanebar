@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Try Lanebar</title>
+<meta name="description" content="What you're doing now, and what's next. Try the Mac menu bar to-do app in your browser.">
+<meta property="og:title" content="Try Lanebar">
+<meta property="og:description" content="What you're doing now, and what's next. In your Mac's menu bar.">
+<meta property="og:image" content="https://fndri.github.io/lanebar/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<style>
+/* Colors, sizes and timings are the app's own, from todoBar/Theme.swift. */
+:root {
+  color-scheme: light dark;
+  --desk: #dbe6de; --bar: #cfdad3; --key: #fff; --key-edge: #b9c6be;
+  --bg: #f7f8f5; --ink: #151c19; --muted: #5c6761; --accent: #126047; --quiet: #7f8c85; --rule: #e1e5e0; --sel: #eaeeea;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --desk: #2b2b2b; --bar: #3a3a3a; --key: #444; --key-edge: #5c5c5c;
+    --bg: #121212; --ink: #f7f8f5; --muted: #a3afa8; --accent: #8fd6ba; --quiet: #909d96; --rule: #303030; --sel: #262626;
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font: 15px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--desk); color: var(--ink); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: default; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+[hidden] { display: none !important; }
+
+header { height: 32px; background: var(--bar); display: flex; align-items: center; gap: 18px; padding: 0 16px; font-size: 13px; font-weight: 500; }
+header a { color: inherit; text-decoration: none; }
+header a:hover { text-decoration: underline; }
+header strong { font-weight: 700; }
+header .space { flex: 1; }
+#clock { white-space: nowrap; }
+#icon { height: 24px; padding: 0 9px; border-radius: 5px; display: flex; align-items: center; }
+#icon[aria-expanded=true] { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+#icon svg { width: 16px; height: 14px; fill: currentColor; }
+
+main { max-width: 1060px; margin: 0 auto; padding: 8px 24px 48px; display: grid; grid-template-columns: 1fr 384px; gap: 56px; }
+.intro { padding-top: 72px; }
+h1 { font-size: 40px; line-height: 44px; letter-spacing: -1px; font-weight: 700; }
+.intro > p { font-size: 17px; line-height: 25px; margin: 14px 0 26px; max-width: 420px; }
+.keys { display: grid; grid-template-columns: repeat(2, max-content); gap: 12px 36px; }
+.keys button { display: flex; align-items: center; gap: 6px; border-radius: 8px; text-align: left; }
+.keys span { margin-left: 5px; }
+kbd { font: 500 14px/20px -apple-system, BlinkMacSystemFont, sans-serif; min-width: 32px; padding: 5px 8px; text-align: center; background: var(--key); border: 1px solid var(--key-edge); border-radius: 7px; }
+.keys button:hover kbd { border-color: var(--accent); }
+.keys button.on kbd { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.get { display: inline-block; margin-top: 32px; padding: 12px 22px; border-radius: 11px; background: #126047; color: #fff; font-weight: 600; font-size: 16px; text-decoration: none; }
+
+#stage { min-height: 460px; }
+#panel { width: 320px; zoom: 1.2; background: var(--bg); border-radius: 12px; box-shadow: 0 0 0 .5px var(--rule), 0 10px 30px #0002; padding-top: 12px; outline: none; user-select: none; -webkit-user-select: none; }
+.tabs { position: relative; height: 29px; margin: 0 12px; display: flex; border-bottom: 1px solid var(--rule); font-size: 13px; }
+.tab { flex: 0 1 96px; min-width: 0; padding: 0 5px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.tab b { font-weight: inherit; font-size: 12px; margin-left: 3px; }
+.tab.on { color: var(--ink); font-weight: 600; }
+.tabs input { flex: 0 1 96px; min-width: 0; height: 22px; margin-top: 3px; text-align: center; font-weight: 600; background: var(--sel); border-radius: 6px; }
+.add-tab { margin-left: auto; width: 24px; color: var(--muted); font-size: 21px; font-weight: 300; text-align: right; }
+.under { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--accent); transition: left .2s ease-out, width .2s ease-out; }
+.lane { display: flex; padding-top: 16px; }
+.lane + .lane { border-top: 1px solid var(--rule); margin: 0 12px; }
+.lane + .lane .count { margin-left: -5px; }
+.lane + .lane .rows { margin-right: -12px; }
+.count { flex: none; width: 42px; margin-left: 7px; text-align: center; color: var(--muted); padding-bottom: 16px; transition: color .2s ease-out; }
+.count div { font-size: 34px; line-height: 32px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.count p { font-size: 13px; line-height: 14px; font-weight: 600; }
+.lane.on .count { color: var(--accent); }
+.rows { flex: 1; min-width: 0; margin-left: 8px; padding-right: 12px; list-style: none; }
+
+.row { position: relative; min-height: 24px; padding: 2px 20px 2px 23px; border-radius: 6px; overflow: hidden; }
+.row.sel { background: var(--sel); }
+/* The line stands beside an open item. Done, it falls from its foot and runs on as the strikethrough. */
+.line { pointer-events: none; position: absolute; left: 8px; top: 11.6px; width: 15px; height: 3px; border-radius: 2px; background: var(--quiet); transform-origin: 1.5px 50%; transform: translateY(4.5px) rotate(-90deg); transition: transform .3s cubic-bezier(.5, 0, .3, 1.25) .24s, background .2s ease-out; }
+.lane.on .line { background: var(--accent); }
+.hit { position: absolute; left: 0; top: 0; width: 23px; height: 100%; }
+.row:not(.done) .hit:hover + .line { transform: translateY(4.5px) rotate(-74deg); transition: transform .12s ease-out; }
+.row.done .line, .lane.on .row.done .line { transform: rotate(0) scaleY(.5); background: var(--muted); transition: transform .3s cubic-bezier(.5, 0, .3, 1.25), background .2s; }
+.text { overflow-wrap: anywhere; background: linear-gradient(var(--muted), var(--muted)) 0 59% / 0 1.5px no-repeat; transition: background-size .3s ease-out; }
+.done .text { color: var(--muted); background-size: 100% 1.5px; transition-delay: .24s; }
+.x { position: absolute; right: 0; top: 0; width: 20px; height: 100%; color: var(--muted); font-size: 15px; opacity: 0; }
+.row:hover .x, .row.sel .x { opacity: 1; }
+.row input, .tabs input { font: inherit; color: var(--ink); border: 0; outline: none; }
+.row input { display: block; width: 100%; height: 20px; background: none; }
+.empty { display: block; width: 100%; height: 24px; padding-left: 8px; text-align: left; color: var(--muted); }
+.empty i { display: inline-block; width: 15px; font-style: normal; color: var(--quiet); }
+.lane.on .empty i { color: var(--accent); }
+.space-below { display: block; width: 100%; height: 32px; }
+
+.closed { padding-top: 90px; text-align: center; font-size: 17px; line-height: 25px; }
+@media (max-width: 900px) {
+  main { grid-template-columns: minmax(0, 384px); justify-content: center; gap: 8px; padding: 8px 12px 40px; }
+  #stage { order: -1; min-height: 0; }
+  #panel { zoom: 1; width: 100%; }
+  .intro { padding-top: 28px; }
+  h1 { font-size: 30px; line-height: 34px; }
+  #clock { display: none; }
+  .keys { gap: 12px 20px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <strong>Lanebar</strong>
+  <a href="https://github.com/fndri/lanebar/releases/latest/download/Lanebar.dmg">Download</a>
+  <a href="https://github.com/fndri/lanebar">GitHub</a>
+  <span class="space"></span>
+  <button id="icon" aria-label="Lanebar" aria-expanded="true" aria-controls="panel"><svg viewBox="287 297 450 393" aria-hidden="true"><rect x="287" y="297" width="56" height="206" rx="28"/><rect x="428" y="372" width="309" height="56" rx="28"/><rect x="287" y="634" width="450" height="56" rx="28"/></svg></button>
+  <span id="clock"></span>
+</header>
+<main>
+  <section class="intro">
+    <h1>Try Lanebar</h1>
+    <p>Use your keyboard, or click the keys below. This is a copy of the Mac app that runs in your browser. Nothing you type leaves this page.</p>
+    <div class="keys" id="keys">
+      <button data-do="enter"><kbd>return</kbd><span>Add</span></button>
+      <button data-do="toggle"><kbd>space</kbd><span>Complete</span></button>
+      <button data-do="up"><kbd>↑</kbd><span>Select up</span></button>
+      <button data-do="down"><kbd>↓</kbd><span>Select down</span></button>
+      <button data-do="move"><kbd>⌘</kbd><kbd>M</kbd><span>Now ↔ Next</span></button>
+      <button data-do="lane"><kbd>tab</kbd><span>Switch list</span></button>
+      <button data-do="edit"><kbd>E</kbd><span>Edit</span></button>
+      <button data-do="undo"><kbd>⌘</kbd><kbd>Z</kbd><span>Undo</span></button>
+      <button data-do="remove"><kbd>⌘</kbd><kbd>⌫</kbd><span>Delete</span></button>
+      <button data-do="reorderDown"><kbd>⌥</kbd><kbd>↓</kbd><span>Reorder</span></button>
+    </div>
+    <a class="get" href="https://github.com/fndri/lanebar/releases/latest/download/Lanebar.dmg">Download for Mac</a>
+  </section>
+  <section id="stage">
+    <div id="panel" role="application" aria-label="Lanebar panel" tabindex="0"></div>
+    <p class="closed" id="closed" hidden>Closed. In the app you'd be back where you were typing.<br>Click the icon in the menu bar to open it again.</p>
+  </section>
+</main>
+<p id="say" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+<script>
+"use strict";
+// Follows TodoStore.swift: one selection, one text field at a time, and undo by snapshot.
+let lastID = 0;
+const item = (text, done = false) => ({ id: ++lastID, text, done });
+const tab = (name, now, next) => ({ id: ++lastID, name, now, next });
+let data = {
+  active: 0,
+  tabs: [
+    tab("Work", [item("Finish the launch post", true), item("Review Maya’s pull request"), item("Fix the login redirect")],
+      [item("Plan the team offsite"), item("Update the pricing page")]),
+    tab("Home", [item("Water the plants"), item("Call the plumber")], [item("Paint the hallway")]),
+  ],
+};
+let lane = "now", selected = data.tabs[0].now[1].id;
+/** The open text field: {kind: "new", lane, after} | {kind: "edit", id} | {kind: "tab", id} */
+let entry = null, field = null;
+let undos = [], redos = [], saved = JSON.stringify(data);
+
+const $ = id => document.getElementById(id);
+const panel = $("panel");
+const other = l => (l === "now" ? "next" : "now");
+const current = () => data.tabs[data.active];
+const say = text => { $("say").textContent = text; };
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function button(className, label, action, text) {
+  const node = el("button", className, text);
+  node.type = "button";
+  node.tabIndex = -1; // the panel is one stop; its keys do the rest
+  if (label) node.setAttribute("aria-label", label);
+  node.addEventListener("click", event => { event.stopPropagation(); action(event); });
+  return node;
+}
+
+function changed() {
+  undos.push(saved);
+  if (undos.length > 50) undos.shift();
+  redos = [];
+  saved = JSON.stringify(data);
+}
+function restore(from, to) {
+  if (!from.length) return;
+  closeEntry(false);
+  const old = JSON.parse(saved), wasSelected = selected;
+  to.push(saved);
+  saved = from.pop();
+  data = JSON.parse(saved);
+  data.active = Math.min(old.active, data.tabs.length - 1);
+  selected = null;
+  // Show what changed: its tab, and the item that's new or different, else one that moved.
+  const index = data.tabs.findIndex(t => {
+    const before = old.tabs.find(o => o.id === t.id);
+    return !before || JSON.stringify(before) !== JSON.stringify(t);
+  });
+  if (index >= 0) {
+    data.active = index;
+    const now = data.tabs[index], before = old.tabs.find(t => t.id === now.id);
+    const pick = test => ["now", "next"].some(l => {
+      const hit = before && test(now[l], before[l]);
+      if (hit) { lane = l; selected = hit.id; }
+      return hit;
+    });
+    pick((a, b) => a.find(i => !b.some(o => JSON.stringify(o) === JSON.stringify(i)))) ||
+      pick((a, b) => { const moved = a.filter((i, k) => b[k] && b[k].id !== i.id); return moved.find(i => i.id === wasSelected) || moved[0]; });
+  }
+  saved = JSON.stringify(data);
+}
+
+/** Ends the open text field: saved as by a click elsewhere, or not, as by Esc. Only Return renames a tab. */
+function closeEntry(save, byReturn = false) {
+  if (!entry) return;
+  const { kind, id, after } = entry, text = field ? field.value.trim() : "", target = entry.lane;
+  entry = null;
+  if (kind === "new" && save && text) insert(target, after, text);
+  if (kind === "edit" && save) {
+    const l = current().now.some(i => i.id === id) ? "now" : "next";
+    const edited = current()[l].find(i => i.id === id);
+    if (!text) { current()[l] = current()[l].filter(i => i.id !== id); selected = null; changed(); }
+    else if (edited.text !== text) { edited.text = text; changed(); }
+  }
+  if (kind === "tab" && byReturn && text) { data.tabs.find(t => t.id === id).name = text; changed(); }
+}
+function insert(l, after, text) {
+  const list = current()[l], at = list.findIndex(i => i.id === after), added = item(text);
+  list.splice(at < 0 ? list.length : at + 1, 0, added);
+  changed();
+  say(`Added ${text}`);
+  return added;
+}
+function openNew(l, after) {
+  lane = l; selected = null;
+  entry = { kind: "new", lane: l, after };
+}
+function withSelected(action) {
+  const list = current()[lane], at = list.findIndex(i => i.id === selected);
+  if (at >= 0) action(list, at);
+}
+
+const actions = {
+  enter() {
+    if (!entry) return openNew(lane, selected);
+    if (entry.kind !== "new") return closeEntry(true, true);
+    const text = field.value.trim();
+    if (text) { entry.after = insert(entry.lane, entry.after, text).id; field.value = ""; }
+    else { selected = entry.after; entry = null; }
+  },
+  up() { step(-1); },
+  down() { step(1); },
+  lane() { closeEntry(true); lane = other(lane); selected = null; say(lane === "now" ? "Now" : "Next"); },
+  toggle() { withSelected((list, at) => { list[at].done = !list[at].done; changed(); say(`${list[at].text}, ${list[at].done ? "done" : "not done"}`); }); },
+  edit() { withSelected((list, at) => { entry = { kind: "edit", id: list[at].id }; }); },
+  move() {
+    closeEntry(true);
+    withSelected((list, at) => { lane = other(lane); current()[lane].push(...list.splice(at, 1)); changed(); say(`Moved to ${lane}`); });
+  },
+  remove() { closeEntry(true); withSelected((list, at) => { say(`Deleted ${list[at].text}`); list.splice(at, 1); selected = null; changed(); }); },
+  reorderUp() { reorder(-1); },
+  reorderDown() { reorder(1); },
+  undo() { restore(undos, redos); },
+  redo() { restore(redos, undos); },
+  escape() { if (entry) closeEntry(false); else show(false); },
+};
+function step(delta) {
+  closeEntry(false);
+  const list = current()[lane], at = list.findIndex(i => i.id === selected);
+  if (!list.length) return;
+  const to = at < 0 ? (delta > 0 ? 0 : list.length - 1) : Math.min(Math.max(at + delta, 0), list.length - 1);
+  selected = list[to].id;
+  say(`${list[to].text}${list[to].done ? ", done" : ""}`);
+}
+function reorder(delta) {
+  if (entry) return;
+  withSelected((list, at) => {
+    if (!list[at + delta]) return;
+    [list[at], list[at + delta]] = [list[at + delta], list[at]];
+    changed();
+  });
+}
+function run(name) {
+  if (panel.hidden) show(true);
+  actions[name]();
+  render();
+}
+function show(open) {
+  closeEntry(true);
+  panel.hidden = !open; $("closed").hidden = open;
+  $("icon").setAttribute("aria-expanded", open);
+  lane = "now"; selected = null;
+  render();
+  if (!open) $("icon").focus({ preventScroll: true });
+}
+
+// MARK: Drawing. Rows are kept between draws, so a line can animate from where it stands.
+
+const tabs = el("div", "tabs"), under = el("div", "under"), lanes = {}, rows = new Map();
+panel.append(tabs);
+for (const l of ["now", "next"]) {
+  const box = el("div", "lane"), count = el("div", "count"), number = el("div"), list = el("ul", "rows");
+  count.append(number, el("p", "", l === "now" ? "Now" : "Next"));
+  box.append(count, list);
+  box.addEventListener("click", () => { closeEntry(true); if (lane !== l) { lane = l; selected = null; } render(); });
+  panel.append(box);
+  const empty = button("empty", "", () => { closeEntry(true); openNew(l, null); render(); });
+  empty.append(el("i", "", "+"), `Add to ${l === "now" ? "Now" : "Next"}`);
+  const space = button("space-below", `Add to ${l}`, () => { closeEntry(true); openNew(l, null); render(); });
+  lanes[l] = { box, number, list, empty, space };
+}
+
+function makeField(value) {
+  const input = el("input");
+  input.value = value; input.autocomplete = "off"; input.spellcheck = false;
+  input.setAttribute("aria-label", entry.kind === "tab" ? "Tab name" : "Item");
+  // Clicking elsewhere saves; by then a key may already have ended this entry.
+  const mine = entry;
+  input.addEventListener("blur", () => { if (entry === mine && document.hasFocus()) { closeEntry(true); render(); } });
+  input.addEventListener("click", event => event.stopPropagation());
+  field = input;
+  return input;
+}
+function rowFor(i, l) {
+  let row = rows.get(i.id);
+  if (!row) {
+    const node = el("li", "row"), text = el("span", "text");
+    const at = () => (current().now.some(o => o.id === i.id) ? "now" : "next");
+    const pick = () => { closeEntry(true); lane = at(); selected = i.id; };
+    const hit = button("hit", "", () => {
+      closeEntry(true); lane = at();
+      const it = current()[lane].find(o => o.id === i.id);
+      if (it) { it.done = !it.done; if (selected !== i.id) selected = null; changed(); }
+      render();
+    });
+    const x = button("x", "Delete", () => { pick(); actions.remove(); render(); }, "×");
+    node.append(hit, el("span", "line"), text, x);
+    node.addEventListener("click", event => { event.stopPropagation(); pick(); render(); });
+    row = { node, text, hit };
+    rows.set(i.id, row);
+  }
+  row.text.textContent = i.text;
+  row.node.classList.toggle("done", i.done);
+  row.node.classList.toggle("sel", selected === i.id && lane === l);
+  row.hit.setAttribute("aria-label", `Mark ${i.text} as ${i.done ? "not done" : "done"}`);
+  return row;
+}
+let drawnEntry = null, drawnTabs = "";
+function render() {
+  const fresh = entry !== drawnEntry;
+  if (!entry) field = null;
+  const value = !entry ? "" : entry.kind === "tab" ? data.tabs.find(t => t.id === entry.id).name
+    : entry.kind === "edit" ? [...current().now, ...current().next].find(i => i.id === entry.id).text : "";
+  drawnEntry = entry; // before the DOM changes: removing a focused field blurs it
+  if (entry && fresh) makeField(value);
+
+  const tabsNow = JSON.stringify([data.active, data.tabs.map(t => [t.id, t.name, open(t)]), entry && entry.kind === "tab"]);
+  if (tabsNow !== drawnTabs) {
+    drawnTabs = tabsNow;
+    const nodes = data.tabs.map((t, k) => {
+      if (entry && entry.kind === "tab" && entry.id === t.id) return field;
+      const node = button("tab" + (k === data.active ? " on" : ""), "", () => {
+        closeEntry(true);
+        if (k !== data.active) { data.active = k; saved = JSON.stringify(data); lane = "now"; selected = null; }
+        render();
+      }, t.name);
+      if (open(t)) node.append(el("b", "", open(t)));
+      return node;
+    });
+    if (data.tabs.length < 4) nodes.push(button("add-tab", "New tab", () => {
+      closeEntry(true);
+      const added = tab("Untitled", [], []);
+      data.tabs.push(added); data.active = data.tabs.length - 1; lane = "now"; selected = null;
+      changed();
+      entry = { kind: "tab", id: added.id };
+      render();
+    }, "+"));
+    tabs.replaceChildren(...nodes, under);
+    const on = tabs.children[data.active];
+    under.style.left = on.offsetLeft + "px"; under.style.width = on.offsetWidth + "px";
+  }
+
+  for (const l of ["now", "next"]) {
+    const { box, number, list, empty, space } = lanes[l], items = current()[l];
+    box.classList.toggle("on", lane === l);
+    number.textContent = items.filter(i => !i.done).length;
+    const nodes = items.map(i => {
+      const row = rowFor(i, l);
+      if (entry && entry.kind === "edit" && entry.id === i.id) return fieldRow(row.node);
+      return row.node;
+    });
+    if (entry && entry.kind === "new" && entry.lane === l) {
+      const at = items.findIndex(i => i.id === entry.after);
+      nodes.splice(at < 0 ? nodes.length : at + 1, 0, fieldRow());
+    }
+    nodes.push(nodes.length ? space : empty);
+    // Touch only what differs: moving a row in the DOM would restart its animation.
+    nodes.forEach((node, k) => { if (list.children[k] !== node) list.insertBefore(node, list.children[k] || null); });
+    while (list.children.length > nodes.length) list.lastChild.remove();
+  }
+  if (field) { if (document.activeElement !== field) { field.focus({ preventScroll: true }); field.select(); } }
+  else if (!panel.hidden && !document.activeElement.closest("#keys, header, a")) panel.focus({ preventScroll: true });
+}
+const open = t => [...t.now, ...t.next].filter(i => !i.done).length;
+let entryRow = null;
+function fieldRow() {
+  if (!entryRow || entryRow.field !== field) {
+    entryRow = el("li", "row");
+    entryRow.append(el("span", "line"), field);
+    entryRow.field = field;
+    entryRow.addEventListener("click", event => event.stopPropagation());
+  }
+  return entryRow;
+}
+
+// A click ends the open field itself. Losing focus first would redraw what is being clicked.
+panel.addEventListener("mousedown", event => { if (event.target.tagName !== "INPUT") event.preventDefault(); });
+
+// MARK: Keys
+
+function actionFor(event) {
+  const command = event.metaKey || event.ctrlKey, key = event.key;
+  if (command && !event.altKey) {
+    if (key.toLowerCase() === "z") return entry ? null : event.shiftKey ? "redo" : "undo";
+    if (key.toLowerCase() === "m") return "move";
+    if (key === "Backspace") return entry ? null : "remove";
+    return null;
+  }
+  if (event.altKey) return entry ? null : { ArrowUp: "reorderUp", ArrowDown: "reorderDown" }[key];
+  if (key === "Tab") return event.shiftKey ? null : "lane"; // shift-tab leaves the panel
+  const always = { Enter: "enter", Escape: "escape", ArrowUp: "up", ArrowDown: "down" }[key];
+  return always || (entry ? null : { " ": "toggle", e: "edit", E: "edit" }[key]);
+}
+document.addEventListener("keydown", event => {
+  if (event.isComposing || event.keyCode === 229) return; // Return only finishes a Korean or Japanese syllable
+  const focus = document.activeElement;
+  if (panel.hidden || !(panel.contains(focus) || (focus === document.body && event.key !== "Tab"))) return;
+  const name = actionFor(event);
+  if (!name) return;
+  event.preventDefault();
+  const key = $("keys").querySelector(`[data-do=${name}]`);
+  if (key) { key.classList.add("on"); setTimeout(() => key.classList.remove("on"), 180); }
+  run(name);
+});
+$("keys").addEventListener("mousedown", event => event.preventDefault()); // an open text field keeps its focus
+$("keys").addEventListener("click", event => {
+  const key = event.target.closest("[data-do]");
+  if (key) run(key.dataset.do);
+});
+$("icon").addEventListener("mousedown", event => event.preventDefault());
+$("icon").addEventListener("click", () => { show(panel.hidden); if (!panel.hidden) panel.focus({ preventScroll: true }); });
+
+const tick = () => { $("clock").textContent = new Date().toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(",", ""); };
+tick(); setInterval(tick, 10000);
+render();
+panel.focus({ preventScroll: true });
+</script>
+</body>
+</html>

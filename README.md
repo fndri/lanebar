@@ -4,30 +4,103 @@
 
 # Lanebar
 
-**Two short lists in your Mac's menu bar: what you're doing now, and what's next.**
+**What you're doing now, and what's next. In your Mac's menu bar.**
 
-[Install](#install) · [Shortcuts](#shortcuts) · [Privacy](#privacy)
+<a href="https://github.com/fndri/lanebar/releases/latest/download/Lanebar.dmg"><img src="docs/download.png" width="216" alt="Download for Mac"></a>&nbsp;&nbsp;<a href="https://fndri.github.io/lanebar/"><img src="docs/try.png" width="216" alt="Try it in your browser"></a>
 
+Free and open source · Apple silicon · macOS 14 or later
+
+<a href="https://fndri.github.io/lanebar/">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/demo-dark.gif">
   <img src="docs/demo-light.gif" width="760" alt="Lanebar's panel under the menu bar. An item is added with Return, completed with Space so that the line beside it falls over and strikes it through, moved to Next with Command-M, and brought back with Command-Z.">
 </picture>
+</a>
 
 </div>
 
-## Why Lanebar
+## Two lists are enough
 
-Most to-do apps want to be where you plan your life. Lanebar is for the next few hours.
+Most to-do apps end up holding everything you might ever do. Lanebar holds the next few hours.
 
-- **Now and Next, nothing else.** No due dates, priorities or inbox to tidy. If you aren't doing it now, it's next.
-- **Your hands stay on the keyboard.** Add, complete, move, reorder and undo without the mouse. Close the panel and you're back in the app you came from.
-- **A line instead of a checkbox.** Finish something and the line beside it falls over and crosses it out.
-- **Up to four tabs.** Enough to keep work and home apart, too few to get lost in.
-- **Small and native.** Swift, SwiftUI and AppKit, under 6 MB. It works over full-screen apps and follows light and dark mode.
+There are no due dates, priorities, labels or inbox. If you're doing it, it's in **Now**. If you aren't, it's in **Next**. Up to four tabs keep work and home apart.
+
+Open it over any app, even a full-screen one. Close it and you're back where you were typing.
+
+## No checkboxes
+
+Every item has a line standing beside it. Finish the item, and the line falls over and crosses it out. [Knock one over](https://fndri.github.io/lanebar/) in your browser.
+
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/line-dark.gif">
+  <img src="docs/line-light.gif" width="760" alt="Three items are completed one after another. Each time, the line beside the item tips over and runs on through the text as its strikethrough.">
+</picture>
+</div>
+
+## No mouse needed
+
+| Press | To |
+|:--|:--|
+| <kbd>return</kbd> | Add an item, then another |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Select |
+| <kbd>space</kbd> | Complete it, or bring it back |
+| <kbd>E</kbd> | Edit |
+| <kbd>tab</kbd> | Switch between Now and Next |
+| <kbd>⌘</kbd> <kbd>M</kbd> | Move it to the other list |
+| <kbd>⌘</kbd> <kbd>Z</kbd> | Undo, up to 50 steps |
+
+<details>
+<summary>All shortcuts</summary>
+
+| Press | To |
+|:--|:--|
+| <kbd>⌥</kbd> <kbd>↑</kbd> / <kbd>⌥</kbd> <kbd>↓</kbd> | Reorder |
+| <kbd>⌘</kbd> <kbd>⌫</kbd> | Delete |
+| <kbd>⌘</kbd> <kbd>1</kbd> to <kbd>4</kbd> | Go to a tab |
+| <kbd>⌘</kbd> <kbd>T</kbd> / <kbd>⌘</kbd> <kbd>W</kbd> | New tab / delete tab |
+| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>Z</kbd> | Redo |
+| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>C</kbd> | Copy the tab as a Markdown checklist |
+| <kbd>esc</kbd> | Cancel, or close the panel |
+
+In Settings you can change the shortcuts for complete, move, reorder, delete, new tab and delete tab.
+
+</details>
+
+To open Lanebar from anywhere, right-click its icon, choose **Settings…** and record a shortcut you like.
+
+## Light and dark
+
+<div align="center">
+<img src="docs/themes.png" width="760" alt="The same list in Lanebar's light and dark appearance, side by side.">
+</div>
+
+It follows your Mac, or stays the way you set it. It's a native app in Swift, SwiftUI and AppKit, under 6 MB.
+
+## Your lists stay on your Mac
+
+There are no accounts, analytics or sync. Everything is in one plain JSON file that only your user account can read:
+
+```
+~/Library/Application Support/Lanebar/data.json
+```
+
+The only thing Lanebar connects to is GitHub, to look for a new version. It asks before doing that automatically.
 
 ## Install
 
-Lanebar needs a Mac with Apple silicon (M1 or later) and macOS 14 or later. There is no ready-made download yet, so you build it yourself with a current version of [Xcode](https://developer.apple.com/xcode/):
+1. [Download Lanebar](https://github.com/fndri/lanebar/releases/latest/download/Lanebar.dmg), open the file and drag Lanebar to **Applications**.
+2. Open Lanebar. macOS will block it the first time, so close that message.
+3. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+
+You only do this once. Lanebar then updates itself: right-click the icon and choose **Check for Updates…**
+
+**Why does macOS block it?** Apple only clears apps from developers who pay for its yearly program, and Lanebar isn't in it yet. That means Apple hasn't checked this app. If you'd rather not take that on trust, read the code and build it yourself.
+
+<details>
+<summary>Build it yourself</summary>
+
+You need a current version of [Xcode](https://developer.apple.com/xcode/). The script builds Lanebar, puts it in `/Applications` and opens it.
 
 ```bash
 git clone https://github.com/fndri/lanebar.git
@@ -35,64 +108,23 @@ cd lanebar
 scripts/install.sh
 ```
 
-The script builds the app, puts it in `/Applications` and opens it. Look for the icon in your menu bar.
+</details>
 
-Then right-click the icon and choose **Settings…** to pick a shortcut that opens Lanebar from anywhere, and to have it start at login.
+<details>
+<summary>Uninstall</summary>
 
-**Update:** run `git pull`, then `scripts/install.sh` again. Your lists are kept.
+Quit Lanebar and move it to the Trash. To remove your lists too, delete `~/Library/Application Support/Lanebar`.
 
-**Uninstall:** quit Lanebar and move it to the Trash. To remove your lists too, delete the [data folder](#privacy).
+</details>
 
-## Shortcuts
+## Contributing
 
-| Items | |
-|:--|:--|
-| <kbd>return</kbd> | Add an item. Keep typing and pressing it to add more |
-| <kbd>↑</kbd> <kbd>↓</kbd> | Select |
-| <kbd>space</kbd> | Complete, or bring back * |
-| <kbd>E</kbd> | Edit |
-| <kbd>⌘</kbd> <kbd>M</kbd> | Move to the other list * |
-| <kbd>⌥</kbd> <kbd>↑</kbd> / <kbd>⌥</kbd> <kbd>↓</kbd> | Reorder * |
-| <kbd>⌘</kbd> <kbd>⌫</kbd> | Delete * |
+Found a bug or something that feels off? [Open an issue](https://github.com/fndri/lanebar/issues). For security problems, see [SECURITY.md](SECURITY.md).
 
-| Lists and tabs | |
-|:--|:--|
-| <kbd>tab</kbd> | Switch between Now and Next |
-| <kbd>⌘</kbd> <kbd>1</kbd> to <kbd>4</kbd> | Go to a tab |
-| <kbd>⌘</kbd> <kbd>T</kbd> / <kbd>⌘</kbd> <kbd>W</kbd> | New tab / delete tab * |
+Lanebar stays small on purpose, so please open an issue before building a new feature. [SPEC.md](SPEC.md) describes how everything should behave.
 
-| Everything else | |
-|:--|:--|
-| <kbd>⌘</kbd> <kbd>Z</kbd> / <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>Z</kbd> | Undo / redo, up to 50 steps |
-| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>C</kbd> | Copy the tab as a Markdown checklist |
-| <kbd>esc</kbd> | Cancel, or close the panel |
-
-\* You can change these in Settings.
-
-## Privacy
-
-Your lists never leave your Mac. There are no accounts, analytics or sync.
-
-The only thing Lanebar connects to is GitHub, to look for a new version. It asks before doing that automatically, and you can check yourself by right-clicking the icon and choosing **Check for Updates…**
-
-Everything is in one plain JSON file that only your user account can read:
-
-```
-~/Library/Application Support/Lanebar/data.json
-```
-
-Back it up or move it like any other file. If it ever gets damaged, Lanebar sets it aside as `data.json.corrupt-<time>` and starts a new list instead of overwriting it.
-
-## Development
-
-Open `todoBar.xcodeproj` (the app's former name), choose the `todoBar` scheme and run it. Debug builds are a separate app, **Lanebar Dev**, with a ladybug icon and its own data, so they never touch your real lists.
-
-```bash
-xcodebuild test -scheme todoBar
-```
-
-[SPEC.md](SPEC.md) describes how everything should behave. Found a bug? [Open an issue](https://github.com/fndri/lanebar/issues). For security problems, see [SECURITY.md](SECURITY.md).
+To work on the code, open `todoBar.xcodeproj` (the app's former name) and run the `todoBar` scheme. That builds **Lanebar Dev**, a separate app with a ladybug icon and its own data, so it never touches your real lists. Run the tests with `xcodebuild test -scheme todoBar`.
 
 ## License
 
-[MIT](LICENSE). Global shortcuts use [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus, also MIT. Updates use [Sparkle](https://sparkle-project.org), under its [own MIT-style license](https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE).
+[MIT](LICENSE). Lanebar uses [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus (MIT) and [Sparkle](https://sparkle-project.org) ([MIT-style license](https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE)).

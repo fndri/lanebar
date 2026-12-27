@@ -1,5 +1,6 @@
 import os
 import AppKit
+import Carbon.HIToolbox
 import Testing
 @testable import todoBar
 
@@ -294,6 +295,33 @@ struct TodoStoreTests {
         #expect(store.focusedLane == .now)
     }
 
+    @Test func leavingTabSavesOpenEntries() {
+        let store = TodoStore(
+            data: AppData(tabs: [TodoTab(name: "A", nowItems: [a]), TodoTab(name: "B"), TodoTab(name: "C")]), save: { _ in }
+        )
+        store.startNewRow(in: .now, afterID: nil)
+        store.newRowText = "typed"
+        #expect(store.perform(.switchTab2))
+        #expect(store.items(in: .now, tabIndex: 0).map(\.text) == ["a", "typed"])
+        #expect(store.items(in: .now, tabIndex: 1).isEmpty)
+        #expect(store.newRowLane == nil)
+
+        store.setActiveTab(index: 0)
+        store.selectFromList(a.id, in: .now)
+        store.startEditingSelected(in: .now)
+        store.editText = "a2"
+        store.setActiveTab(index: 1)
+        #expect(store.items(in: .now, tabIndex: 0).map(\.text) == ["a2", "typed"])
+        #expect(store.editingItemID == nil)
+
+        // Deleting another tab from its context menu.
+        store.startNewRow(in: .now, afterID: nil)
+        store.newRowText = "kept"
+        store.requestDeleteTab(id: store.data.tabs[2].id)
+        #expect(store.data.tabs.count == 2)
+        #expect(store.items(in: .now, tabIndex: 1).map(\.text) == ["kept"])
+    }
+
     @Test func panelLevelActionsAreNotPerformedByStore() {
         let store = makeStore()
         #expect(!store.perform(.closePanel))
@@ -334,7 +362,9 @@ struct TodoStoreTests {
         #expect(TodoStore.shortcutFires(.edit, hasCommandModifier: false, isEditingText: false))
         #expect(!TodoStore.shortcutFires(.edit, hasCommandModifier: false, isEditingText: true))
         #expect(!TodoStore.shortcutFires(.toggleComplete, hasCommandModifier: false, isEditingText: true))
-        #expect(TodoStore.shortcutFires(.delete, hasCommandModifier: true, isEditingText: true))
+        #expect(TodoStore.shortcutFires(.newTab, hasCommandModifier: true, isEditingText: true))
+        // ⌘⌫ in a text field deletes text, never the item.
+        #expect(!TodoStore.shortcutFires(.delete, hasCommandModifier: true, isEditingText: true))
         for action in [ShortcutAction.moveSelectionUp, .moveSelectionDown, .switchLaneFocus, .newItem, .closePanel] {
             #expect(TodoStore.shortcutFires(action, hasCommandModifier: false, isEditingText: true))
         }
@@ -871,6 +901,34 @@ struct ShortcutMatchingTests {
         #expect(store.action(matching: arrowEvent(keyCode: 126, modifiers: [.command])) == nil)
     }
 
+    @Test func lettersFollowTheKeyboardLayout() throws {
+        func usKeyCode(_ keyCode: UInt16, _ modifiers: NSEvent.ModifierFlags, on layout: String) throws -> UInt16 {
+            let filter = [kTISPropertyInputSourceID as String: "com.apple.keylayout.\(layout)"] as CFDictionary
+            let sources = try #require(TISCreateInputSourceList(filter, true)?.takeRetainedValue() as? [TISInputSource])
+            let source = try #require(sources.first)
+            let data = try #require(KeyCombo.layoutData(of: source))
+            return KeyCombo.usKeyCode(for: keyCode, modifiers: modifiers, layout: data)
+        }
+        let z = ShortcutAction.undo.defaultCombo.keyCode, w = ShortcutAction.deleteTab.defaultCombo.keyCode
+        let e = ShortcutAction.edit.defaultCombo.keyCode, m = ShortcutAction.moveToOtherLane.defaultCombo.keyCode
+
+        for combo in ShortcutAction.allCases.map(\.defaultCombo) {
+            #expect(try usKeyCode(combo.keyCode, NSEvent.ModifierFlags(rawValue: combo.modifierFlags), on: "US") == combo.keyCode)
+        }
+        // On a French keyboard Z and W trade places, M is right of L, and a comma is where M was.
+        #expect(try usKeyCode(13, .command, on: "French") == z)
+        #expect(try usKeyCode(6, .command, on: "French") == w)
+        #expect(try usKeyCode(41, .command, on: "French") == m)
+        #expect(try usKeyCode(46, .command, on: "French") != m)
+        #expect(try usKeyCode(18, .command, on: "French") == 18) // ⌘1 stays the first key of the top row
+        #expect(try usKeyCode(16, .command, on: "German") == z)
+        #expect(try usKeyCode(2, [], on: "Dvorak") == e)
+        #expect(try usKeyCode(14, [], on: "Dvorak") != e)
+        // This one is Dvorak until ⌘ is held.
+        #expect(try usKeyCode(6, .command, on: "DVORAK-QWERTYCMD") == z)
+        #expect(try usKeyCode(2, [], on: "DVORAK-QWERTYCMD") == e)
+    }
+
     @Test func recordedArrowComboMatchesWithoutExtraFlags() {
         let recorded = KeyCombo(keyCode: 125, modifierFlags: [.command, .numericPad, .function], displaySymbol: "↓")
         #expect(recorded.matches(KeyCombo(keyCode: 125, modifierFlags: [.command], displaySymbol: "↓")))
@@ -1078,58 +1136,6 @@ struct PersistenceTests {
         #expect(loaded.tabs.map(\.name) == ["Main"])
         #expect(loaded.tabs[0].nowItems.isEmpty && loaded.tabs[0].nextItems.isEmpty)
         #expect(try contents() == ["data.json"])
-    }
-
-    // The app was renamed from todoBar: the first launch copies the list from the old folder.
-    @Test func previousFolderIsImportedOnceAndLeftAlone() throws {
-        let previous = directory.appendingPathComponent("old", isDirectory: true)
-        let current = directory.appendingPathComponent("new", isDirectory: true)
-        let old = AppData(tabs: [TodoTab(name: "Main", nowItems: [TodoItem(text: "a")])], activeTabIndex: 0)
-        try PersistenceManager.save(old, to: previous)
-        let oldBytes = try Data(contentsOf: previous.appendingPathComponent("data.json"))
-
-        #expect(PersistenceManager.load(from: current, previous: previous) == .loaded(old))
-        #expect(try Data(contentsOf: previous.appendingPathComponent("data.json")) == oldBytes)
-
-        // From then on the new folder's own list counts, whatever the old one says.
-        let changed = AppData(tabs: [TodoTab(name: "Changed")], activeTabIndex: 0)
-        try PersistenceManager.save(changed, to: current)
-        #expect(PersistenceManager.load(from: current, previous: previous) == .loaded(changed))
-    }
-
-    @Test func previousFolderThatCantBeReadNeverBecomesAnEmptyList() throws {
-        let previous = directory.appendingPathComponent("old", isDirectory: true)
-        let current = directory.appendingPathComponent("new", isDirectory: true)
-        let old = AppData(tabs: [TodoTab(name: "Main", nowItems: [TodoItem(text: "a")])], activeTabIndex: 0)
-        try PersistenceManager.save(old, to: previous)
-        try withPermissions(0o000, on: previous.appendingPathComponent("data.json")) {
-            #expect(PersistenceManager.load(from: current, previous: previous) == .unreadable)
-            #expect(!FileManager.default.fileExists(atPath: current.appendingPathComponent("data.json").path))
-        }
-        #expect(PersistenceManager.load(from: current, previous: previous) == .loaded(old)) // Retry
-    }
-
-    @Test func noPreviousFolderStartsFresh() throws {
-        guard case .loaded(let loaded) = PersistenceManager.load(
-            from: directory, previous: directory.appendingPathComponent("missing")
-        ) else {
-            Issue.record("expected .loaded")
-            return
-        }
-        #expect(loaded.tabs.map(\.name) == ["Main"])
-    }
-
-    @Test func previousSettingsAreImportedOnlyOnce() {
-        let defaults = UserDefaults(suiteName: "todoBarTests.\(UUID().uuidString)")!
-        defaults.set("light", forKey: Appearance.defaultsKey)
-        let previous: [String: Any] = [Appearance.defaultsKey: "dark", "shortcutBindings": Data("{}".utf8)]
-        PreviousSettings.importOnce(previous, into: defaults)
-        #expect(defaults.string(forKey: Appearance.defaultsKey) == "light") // the new app's own choice wins
-        #expect(defaults.data(forKey: "shortcutBindings") == Data("{}".utf8))
-
-        defaults.removeObject(forKey: "shortcutBindings") // reset by the user
-        PreviousSettings.importOnce(previous, into: defaults)
-        #expect(defaults.object(forKey: "shortcutBindings") == nil)
     }
 
     @Test func corruptFileIsQuarantinedAndStartsFresh() throws {

@@ -169,11 +169,16 @@ final class TodoStore: ObservableObject {
         startNewRow(in: lane, afterID: nil)
     }
 
-    /// Closing the panel (outside click, hotkey, icon) ends entries like a click elsewhere: a new
-    /// row with text is saved (empty: discarded), an item edit is saved, a rename keeps the old name.
-    func resetForPanelClose() {
+    /// Something else is about to happen: a new row with text or an item edit is saved first.
+    private func finishOpenEntry() {
         finishNewRow(tabIndex: activeTabIndex)
         finishItemEdit(tabIndex: activeTabIndex)
+    }
+
+    /// Closing the panel (outside click, hotkey, icon) or quitting ends entries like a click elsewhere: a new
+    /// row with text is saved (empty: discarded), an item edit is saved, a rename keeps the old name.
+    func resetForPanelClose() {
+        finishOpenEntry()
         resetEntryState()
     }
 
@@ -322,8 +327,7 @@ final class TodoStore: ObservableObject {
     func addTab() {
         guard data.tabs.count < Self.maxTabCount else { return }
         // Same as clicking elsewhere: an open new row with text or item edit is saved first.
-        finishNewRow(tabIndex: activeTabIndex)
-        finishItemEdit(tabIndex: activeTabIndex)
+        finishOpenEntry()
         let newTab = TodoTab(name: "Untitled")
         data.tabs.append(newTab)
         data.activeTabIndex = data.tabs.count - 1
@@ -367,14 +371,14 @@ final class TodoStore: ObservableObject {
     func deleteCurrentTab() {
         guard data.tabs.count > 1 else { return }
         let tabIndex = activeTabIndex
-        finishNewRow(tabIndex: tabIndex)
-        finishItemEdit(tabIndex: tabIndex)
+        finishOpenEntry()
         cancelRenameTab()
         requestDeleteTab(id: data.tabs[tabIndex].id)
     }
 
     func deleteTab(id: UUID) {
         guard data.tabs.count > 1, let idx = data.tabs.firstIndex(where: { $0.id == id }) else { return }
+        finishOpenEntry()
         data.tabs.remove(at: idx)
         if renamingTabID == id { renamingTabID = nil }
         // A tab to the left going away shifts the open tab one place left; follow it.
@@ -389,6 +393,7 @@ final class TodoStore: ObservableObject {
         // Clicking a tab doesn't take focus from the rename field, so the rename is ended here.
         cancelRenameTab()
         guard index != data.activeTabIndex else { return }
+        finishOpenEntry()
         data.activeTabIndex = index
         resetUIStateForTabSwitch()
         persist(undoable: false)
@@ -474,8 +479,8 @@ final class TodoStore: ObservableObject {
     static func shortcutFires(_ action: ShortcutAction, hasCommandModifier: Bool, isEditingText: Bool) -> Bool {
         // Reordering never fires while typing, so its keys (default ⌥↑/⌥↓) keep their text-cursor meaning.
         if isEditingText && (action == .reorderUp || action == .reorderDown) { return false }
-        // ⌘Z / ⇧⌘Z in a text field is that field's own text undo.
-        if isEditingText && (action == .undo || action == .redo) { return false }
+        // ⌘Z / ⇧⌘Z in a text field is that field's own text undo, and ⌘⌫ deletes its text, not the item.
+        if isEditingText && (action == .undo || action == .redo || action == .delete) { return false }
         return hasCommandModifier || !isEditingText || alwaysActiveWhileEditingText.contains(action)
     }
 

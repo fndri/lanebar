@@ -4,8 +4,6 @@ set -euo pipefail
 
 BUNDLE_ID="io.github.fndri.Lanebar"
 APP="/Applications/Lanebar.app"
-# The same app's bundle id until 1.0.0.
-OLD_BUNDLE_ID="io.github.jinyoo1021.Lanebar"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 BUILT_APP="$REPO/build/DerivedData/Build/Products/Release/Lanebar.app"
 
@@ -39,8 +37,6 @@ xcodebuild -scheme todoBar -configuration Release -derivedDataPath "$REPO/build/
 rm -rf "$APP.new"
 ditto "$BUILT_APP" "$APP.new"
 
-# The old app must be gone before the new one first opens, so its last change is saved and imported.
-quit_app "$OLD_BUNDLE_ID"
 quit_app "$BUNDLE_ID"
 
 rm -rf "$APP"

@@ -17,7 +17,10 @@ enum ShortcutRow: Hashable {
 
 extension KeyCombo {
     init(_ shortcut: KeyboardShortcuts.Shortcut) {
-        self.init(keyCode: UInt16(shortcut.carbonKeyCode), modifierFlags: shortcut.modifiers, displaySymbol: "")
+        self.init(
+            keyCode: Self.usKeyCode(for: UInt16(shortcut.carbonKeyCode), modifiers: shortcut.modifiers),
+            modifierFlags: shortcut.modifiers, displaySymbol: ""
+        )
     }
 }
 
@@ -100,7 +103,7 @@ final class ShortcutRecorder: ObservableObject {
             return
         }
 
-        record(KeyCombo(keyCode: event.keyCode, modifierFlags: modifiers, displaySymbol: KeyCombo.symbol(for: event)), for: action)
+        record(KeyCombo(event), for: action)
         stopRecording()
     }
 }

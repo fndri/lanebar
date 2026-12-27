@@ -45,7 +45,7 @@ final class ShortcutStore: ObservableObject {
     }
 
     func action(matching event: NSEvent) -> ShortcutAction? {
-        let combo = KeyCombo(keyCode: event.keyCode, modifierFlags: event.modifierFlags, displaySymbol: "")
+        let combo = KeyCombo(event)
         return bindings.first(where: { $0.value.matches(combo) })?.key
     }
 

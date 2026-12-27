@@ -129,8 +129,9 @@ Lightweight and simple is the top priority.
     is dismissed and doesn't come back on the next open. The last remaining tab cannot be
     deleted (Delete is disabled).
   - An empty name on commit is not allowed: revert to the previous name.
-  - Switching tabs clears the selection, cancels any inline edit or
-    in-progress new row, and focuses the Now lane.
+  - Switching tabs (a click or ⌘1–⌘4) or deleting one first ends an open new
+    row (saved if it has text, discarded if empty) or item edit (saved), then
+    clears the selection and focuses the Now lane.
 - Each tab has two lanes, Now and Next, stacked vertically (Now on top, Next below),
   with a 1pt rule under the tabs and between the lanes.
 - New items are added to the currently focused lane — see "Adding items".
@@ -207,7 +208,7 @@ There is no always-visible input field. Instead:
   original text. Esc and ↑/↓ still cancel the edit, keeping the original
   text. (Tab rename is different: blank keeps the previous name.)
 - Closing the panel (clicking outside it, the global hotkey, or the menu
-  bar icon) applies the same rule first: a new row with text is saved, an
+  bar icon) or quitting applies the same rule first: a new row with text is saved, an
   empty one discarded, an item edit saved, and a tab rename keeps the old
   name. (Esc keeps its own rules: it cancels the entry, and only closes
   the panel when nothing is being edited.)
@@ -225,6 +226,8 @@ There is no always-visible input field. Instead:
   unchanged.
 
 ## Keyboard (defaults; only those marked * can be customized in Settings)
+- Letters follow the keyboard layout: ⌘Z is the key that types Z. While a
+  non-Latin script such as Korean is on, the Latin layout last used counts.
 - Toggle panel (global)*: unset by default (⌃⌥Space conflicts with macOS's
   "Select next source in Input menu"). The user sets it in Settings;
   clicking the menu bar icon always works regardless.
@@ -318,7 +321,8 @@ There is no always-visible input field. Instead:
   field is active, except for the handful that must still work inside one
   (↑/↓ out of a row's edit field, Tab, Return for New Item, and Esc). A
   binding that includes Cmd/Ctrl/Option always fires, except Move Item
-  Up/Down, which never fires while a text field is being edited. This makes rebinding
+  Up/Down and Delete, which never fire while a text field is being edited
+  (there ⌘⌫ deletes the text before the cursor). This makes rebinding
   safe — e.g. rebinding Delete to a plain letter won't eat that letter while
   typing a new item.
 - Changes take effect immediately, no restart, and are stored in
@@ -328,10 +332,6 @@ There is no always-visible input field. Instead:
 
 ## Storage
 - A single file: ~/Library/Application Support/Lanebar/data.json.
-- The app was called todoBar before. On the first launch, if there is no data.json
-  yet, the one in ~/Library/Application Support/todoBar/ is copied (and left in
-  place); if it's there but can't be copied, nothing is saved until Retry works.
-  Settings (shortcuts, appearance) are copied once from the old bundle id.
   Save immediately on every change.
 - Owner-only: the data folder is 0700 and data.json 0600 (files from older
   versions are tightened on launch).

@@ -14,7 +14,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var settingsWindowController = SettingsWindowController(shortcutStore: shortcutStore)
 
     override init() {
-        PreviousSettings.importOnce() // before anything reads a setting
         shortcutStore = ShortcutStore()
         super.init()
     }
@@ -51,6 +50,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self, let button = self.statusItem.button else { return }
             self.panelController.toggle(relativeTo: button)
         }
+    }
+
+    /// Also when Sparkle relaunches the app or the user logs out.
+    func applicationWillTerminate(_ notification: Notification) {
+        store.resetForPanelClose()
     }
 
     @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
